@@ -235,24 +235,63 @@ function syncCard(ps) {
   if (syncGet()) return '<section class="card synccard"><div><h3>ซิงก์ทุกเครื่องเปิดอยู่</h3><p class="muted">แก้หรือกด "ทำแล้ว" ในเครื่องไหน เครื่องอื่นที่เชื่อมไว้จะเห็นด้วย</p></div><button class="btn-ghost" data-act="sync">เพิ่มเครื่องหรือดูรหัส</button></section>';
   return '<section class="card synccard"><div><h3>' + (ps.length ? 'ใช้โปรไฟล์นี้ในเครื่องอื่นด้วย' : 'เคยสร้างโปรไฟล์ในเครื่องอื่นแล้ว') + '</h3><p class="muted">ตอนนี้โปรไฟล์อยู่เฉพาะในเบราว์เซอร์ที่สร้าง เปิดซิงก์แล้วทุกเครื่องจะเห็นข้อมูลเดียวกัน</p></div><button class="btn" data-act="sync">เชื่อมเครื่อง</button></section>';
 }
-function syncModal(err) {
-  const st = syncGet(), top = t => '<div class="modal-h" id="syncbox"><h2 id="mt">' + t + '</h2><button class="btn-ghost sm" data-act="close">ปิด</button></div>';
+function syncModal(err, type) {   // type: show the code box even if this browser is linked already
+  const st = type ? null : syncGet(), top = t => '<div class="modal-h" id="syncbox"><h2 id="mt">' + t + '</h2><button class="btn-ghost sm" data-act="close">ปิด</button></div>';
   const enter = '<div class="field sub"><label for="sync_code">รหัสจากอีกเครื่อง</label><input id="sync_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby="sync_err"><span class="err" id="sync_err" role="alert">' + esc(err || '') + '</span></div><div class="formbar sub"><button class="btn-ghost" data-act="syncenter">เชื่อมด้วยรหัสนี้</button></div>';
   if (!st) {
     openModal(top('ใช้ข้อมูลเดียวกันทุกเครื่อง') +
-      '<h3>เริ่มจากเครื่องนี้</h3><p>เว็บจะสร้างรหัสส่วนตัวและ QR ให้ แล้วใช้อีกเครื่องสแกน เริ่มจากเครื่องไหนก่อนก็ได้ โปรไฟล์ของทั้งสองเครื่องจะรวมกัน</p><div class="formbar sub"><button class="btn" data-act="syncon">เปิดซิงก์</button></div>' +
-      '<h3 class="sub">มีรหัสจากอีกเครื่องแล้ว</h3>' + enter +
+      (syncGet() ? '' : '<h3>เริ่มจากเครื่องนี้</h3><p>เว็บจะสร้างรหัสส่วนตัวและ QR ให้ แล้วใช้อีกเครื่องสแกน เริ่มจากเครื่องไหนก่อนก็ได้ โปรไฟล์ของทั้งสองเครื่องจะรวมกัน</p><div class="formbar sub"><button class="btn" data-act="syncon">เปิดซิงก์</button></div>') +
+      '<h3 class="sub">อีกเครื่องเปิดซิงก์แล้ว</h3><p>ใช้กล้องของเครื่องนี้สแกน QR บนจอของอีกเครื่อง</p><div class="formbar sub"><button class="btn yellow" data-act="syncscan">เปิดกล้องสแกน QR</button></div>' + enter +
       '<p class="hint sub">เมื่อเปิดซิงก์ โปรไฟล์ แผน เมนู และประวัติจะเก็บบนเซิร์ฟเวอร์ของเว็บนี้แบบเข้ารหัส เปิดอ่านได้เฉพาะเครื่องที่มีรหัส ลบออกได้ทุกเมื่อ และลบให้เองถ้าไม่มีใครเปิดใช้ 1 ปี</p>', () => { if (S.view === 'pick') render(); });
-    if (err) $('#sync_code').focus();
+    if (err || type) $('#sync_code').focus();
     return;
   }
   Sync.fast = Date.now() + 10 * 60000;
   openModal(top('ซิงก์ทุกเครื่องเปิดอยู่') + '<p class="linkst waiting" id="syncline" role="status">' + SYNC_LONG.busy + '</p>' +
-    '<div class="qrrow"><div class="qr">' + qrSvg(syncLink(st.code)) + '</div><div><h3>เพิ่มอีกเครื่อง</h3><ol><li>เปิดกล้องของอีกเครื่อง สแกน QR นี้</li><li>เปิดในเบราว์เซอร์ที่ใช้เว็บนี้ประจำ</li><li>กด "เชื่อมเครื่องนี้"</li></ol><p class="muted">ถ้าสแกนแล้วไม่เจอโปรไฟล์ที่เคยสร้าง ให้เปิดเว็บในเบราว์เซอร์เดิม กด "เชื่อมเครื่อง" แล้วใส่รหัสด้านล่าง</p></div></div>' +
+    '<div class="qrrow"><div class="qr">' + qrSvg(syncLink(st.code)) + '</div><div><h3>เพิ่มอีกเครื่อง</h3><ol><li>เปิดเว็บนี้ในอีกเครื่อง ด้วยเบราว์เซอร์ที่มีโปรไฟล์อยู่</li><li>กด "เชื่อมเครื่อง" แล้ว "เปิดกล้องสแกน QR"</li><li>ส่องมาที่ QR นี้ แล้วกด "เชื่อมเครื่องนี้"</li></ol><p class="muted">ถ้าใช้กล้องไม่ได้ ใส่รหัสด้านล่างแทน</p></div></div>' +
     '<div class="copyrow"><code id="sync_show">' + syncShow(st.code) + '</code><button class="btn-ghost" data-act="synccopy">คัดลอกรหัส</button></div>' +
     '<div class="callout"><b>เก็บรหัสนี้ไว้ และอย่าส่งให้คนอื่น</b> ใครมีรหัสจะเห็นและแก้ข้อมูลได้ ถ้าทุกเครื่องถูกล้างข้อมูลและไม่มีรหัส จะกู้คืนไม่ได้</div>' +
+    '<details class="sub"><summary>เปิดซิงก์ไว้ทั้งสองเครื่อง แต่ข้อมูลไม่ตรงกัน</summary><p>แต่ละเครื่องอาจใช้คนละรหัส ใช้เครื่องนี้สแกน QR ของอีกเครื่อง โปรไฟล์ในเครื่องนี้จะไปรวมกัน</p><div class="formbar sub"><button class="btn-ghost" data-act="syncscan">เปิดกล้องสแกน QR</button></div></details>' +
     '<details class="sub"><summary>หยุดซิงก์หรือลบข้อมูลบนเซิร์ฟเวอร์</summary><div class="formbar sub"><button class="btn-ghost" data-act="syncoff">หยุดซิงก์เครื่องนี้</button><button class="btn-ghost danger" data-act="syncwipe">ลบข้อมูลออกจากเซิร์ฟเวอร์</button></div></details>');
   syncLabel(Sync.state || 'busy'); syncNow();
+}
+/* ---------- scanning the other device's QR inside this page, so it stays in the browser that has the profiles ---------- */
+let scanCam = null, scanRun = 0;
+function scanStop() { scanRun++; if (scanCam) scanCam.getTracks().forEach(t => t.stop()); scanCam = null; }
+const loadJsQR = () => (window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/jsqr.js?v=1'; s.onload = ok; s.onerror = () => { s.remove(); no({ name: 'Load' }); }; document.head.appendChild(s); }));
+async function syncScan() {
+  scanStop(); const run = scanRun;
+  openModal('<div class="modal-h"><h2 id="mt">สแกน QR ของอีกเครื่อง</h2><button class="btn-ghost sm" data-act="close">ปิด</button></div><div class="scan"><video id="scanv" playsinline muted autoplay aria-label="ภาพจากกล้อง"></video></div>' +
+    '<p class="linkst waiting" id="scanmsg" role="status">กำลังเปิดกล้อง ถ้าเบราว์เซอร์ถาม ให้กดอนุญาต</p><p class="hint sub">ภาพจากกล้องใช้อ่าน QR ในเครื่องนี้เท่านั้น ไม่ได้บันทึกหรือส่งออกไป</p><div class="formbar sub"><button class="btn-ghost" data-act="synctype">ใส่รหัสเองแทน</button></div>', scanStop);
+  const say = (t, bad) => { const m = $('#scanmsg'); if (m && run === scanRun) { m.textContent = t; m.className = 'linkst ' + (bad ? 'failed' : 'waiting'); } };
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'None' };
+    const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    if (run !== scanRun) { cam.getTracks().forEach(t => t.stop()); return; }   // closed while the browser was asking
+    scanCam = cam; const v = $('#scanv'); v.srcObject = cam; v.play().catch(() => { /* autoplay does it */ });
+    await loadJsQR(); if (run !== scanRun) return;
+    say('ส่องให้เห็น QR บนจออีกเครื่องทั้งอัน');
+    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+    const look = () => {
+      if (run !== scanRun) return;
+      if (v.videoWidth) {
+        const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+        g.drawImage(v, 0, 0, cv.width, cv.height);
+        const q = window.jsQR(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+        if (q && q.data) {
+          const c = /#sync=/i.test(q.data) ? syncCode(q.data) : '';
+          if (syncOk(c)) { scanStop(); syncAsk(c); return; }
+          say('QR นี้ไม่ใช่ของเว็บนี้ ให้ส่อง QR ในหน้า "เชื่อมเครื่อง" ของอีกเครื่อง', true);
+        }
+      }
+      setTimeout(look, 150);
+    };
+    look();
+  } catch (e) {
+    const n = e && e.name; if (run !== scanRun) return;
+    say(n === 'NotAllowedError' ? 'เบราว์เซอร์ไม่ได้รับอนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือใส่รหัสเอง' : n === 'NotFoundError' ? 'ไม่พบกล้องในเครื่องนี้ ใส่รหัสเองแทน' : n === 'NotReadableError' ? 'กล้องถูกแอปอื่นใช้อยู่ ปิดแอปนั้นแล้วลองใหม่ หรือใส่รหัสเอง' : n === 'Load' ? 'โหลดตัวอ่าน QR ไม่ได้ ตรวจอินเทอร์เน็ต หรือใส่รหัสเอง' : 'เบราว์เซอร์นี้เปิดกล้องไม่ได้ ใส่รหัสเองแทน', true);
+    if (scanCam) { scanCam.getTracks().forEach(t => t.stop()); scanCam = null; }
+  }
 }
 // asked every time: a link from somebody else would otherwise pull this browser's profiles into their account
 function syncAsk(code) {
@@ -277,6 +316,8 @@ async function syncJoin(code, create) {
 }
 async function syncAct(a, b) {
   if (a === '') { syncModal(); return; }
+  if (a === 'scan') { syncScan(); return; }
+  if (a === 'type') { scanStop(); syncModal('', true); return; }
   if (a === 'copy') { copySmall($('#sync_show'), 'คัดลอกรหัสแล้ว'); return; }
   if (a === 'enter') {
     const c = syncCode($('#sync_code').value);

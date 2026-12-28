@@ -619,7 +619,7 @@ function act(a, b) {
   switch (a) {
     case 'start': openPick(); break;
     case 'askaddr': case 'askmsg': case 'asklink': case 'askretry': case 'askcopy': case 'askpaste': case 'askdone': case 'askcancel': askAct(a.slice(3)); break;
-    case 'sync': case 'syncon': case 'syncenter': case 'syncyes': case 'synccopy': case 'syncoff': case 'syncwipe': syncAct(a.slice(4), b); break;
+    case 'sync': case 'syncon': case 'syncenter': case 'syncyes': case 'synccopy': case 'syncoff': case 'syncwipe': case 'syncscan': case 'synctype': syncAct(a.slice(4), b); break;
     case 'home': S.view = 'home'; render(); window.scrollTo(0, 0); break;
     case 'newprof':
       if (readDraft()) confirmBox('เริ่มตอบใหม่ทั้งหมด', 'มีคำตอบที่กรอกค้างไว้ ถ้าเริ่มใหม่ คำตอบนั้นจะหายไป', 'เริ่มใหม่', () => { lsDel(draftKey()); startForm(null); });
