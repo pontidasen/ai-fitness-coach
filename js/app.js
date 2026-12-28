@@ -605,7 +605,7 @@ function finishSession() {
 function act(a, b) {
   switch (a) {
     case 'start': openPick(); break;
-    case 'askcopy': case 'askpaste': case 'askdone': case 'askcancel': askAct(a.slice(3)); break;
+    case 'askaddr': case 'askmsg': case 'asklink': case 'askretry': case 'askcopy': case 'askpaste': case 'askdone': case 'askcancel': askAct(a.slice(3)); break;
     case 'home': S.view = 'home'; render(); window.scrollTo(0, 0); break;
     case 'newprof':
       if (readDraft()) confirmBox('เริ่มตอบใหม่ทั้งหมด', 'มีคำตอบที่กรอกค้างไว้ ถ้าเริ่มใหม่ คำตอบนั้นจะหายไป', 'เริ่มใหม่', () => { lsDel(draftKey()); startForm(null); });
@@ -702,7 +702,7 @@ function act(a, b) {
 /* ============================ events ============================ */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (b) { e.preventDefault(); act(b.dataset.act, b); return; }
+  if (b) { if (b.dataset.act !== 'asklink') e.preventDefault(); act(b.dataset.act, b); return; }
   if (e.target.id === 'ovl') closeModal();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });

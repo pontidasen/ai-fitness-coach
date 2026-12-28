@@ -2,8 +2,8 @@
 /* ============================================================
    Public website mode (any host outside claude.ai).
    - Data stays in this browser (localStorage), one entry per document.
-   - Claude is asked by hand: copy the request, paste it in the user's own
-     Claude chat, paste the answer back. No account details pass through here.
+   - Claude is asked in the user's own account: through the connector (LINK_URL)
+     or by hand, copying the request and the answer. No account details pass through here.
    Inside claude.ai the same calls go to the page's own `sample` capability.
    Load before app.js.
    ============================================================ */
@@ -43,6 +43,93 @@ function startWeb(hot) {
   resumeAsk();
 }
 
+/* ---------- the connector (connector/worker.js) ---------- */
+// The request waits on our small server under a random code. The user's Claude reads it through the
+// connector and hands the answer back; this page collects it and the server forgets it.
+const LINK_URL = 'https://ai-fitness-coach.fitcoach-app7.workers.dev';                       // server address without a slash at the end; empty = copy and paste only
+const LINK_LIFE = 55 * 60000;              // the server keeps a request for 60 minutes
+const LINK_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randomText = (abc, n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => abc[b % abc.length]).join('');
+const newLink = () => ({ code: randomText(LINK_ABC, 12), secret: randomText(LINK_ABC + 'abcdefghijkmnpqrstuvwxyz', 40), at: 0, state: 'new' });
+const linkMsg = L => 'ใช้ตัวเชื่อมต่อ AI Fitness Coach อ่านคำขอของฉัน รหัส ' + L.code.match(/.{4}/g).join('-') + ' ทำตามคำขอนั้น แล้วส่งผลกลับเข้าเว็บ';
+const linkFetch = (L, method, body) => fetch(LINK_URL + '/jobs/' + L.code, {
+  method: method, cache: 'no-store', body: body, keepalive: !!body && new Blob([body]).size < 60000,
+  headers: Object.assign({ 'x-job-secret': L.secret }, body ? { 'content-type': 'application/json' } : {})
+});
+const LINK_TEXT = {
+  new: 'ยังไม่ได้ส่งคำขอ',
+  sending: 'กำลังส่งคำขอ',
+  waiting: 'ส่งคำขอแล้ว รอ Claude ของคุณมาอ่าน',
+  read: 'Claude อ่านคำขอแล้ว กำลังทำ มักใช้เวลา 1-3 นาที',
+  failed: 'ส่งคำขอไม่สำเร็จ ตรวจอินเทอร์เน็ต แล้วกด "ลองส่งอีกครั้ง"',
+  gone: 'คำขอเดิมหมดอายุแล้ว กด "เปิด Claude" เพื่อส่งคำขอใหม่',
+  bad: 'ผลที่ Claude ส่งมาไม่ครบ กด "เปิด Claude" เพื่อขอใหม่',
+  offline: 'ตรวจผลไม่ได้ชั่วคราว กำลังลองใหม่'
+};
+function linkState(A, s) {
+  A.link.state = s; keepAsk(A);
+  const el = $('#link_state'); if (!el || S.ask !== A) return;
+  el.textContent = LINK_TEXT[s]; el.className = 'linkst ' + s; $('#link_retry').hidden = s !== 'failed';
+}
+// a used or expired code is replaced, so the next press starts a clean request
+function renewLink(A, why) {
+  A.link = Object.assign(newLink(), { state: why }); keepAsk(A);
+  const box = $('#ask_text'); if (box) A.text = box.value;
+  render();
+}
+async function sendLink(A) {
+  const L = A.link; if (L.at) return;
+  L.at = Date.now(); linkState(A, 'sending');
+  let ok = false;
+  try { ok = (await linkFetch(L, 'PUT', JSON.stringify({ kind: A.job.again.kind, prompt: A.ask }))).ok; } catch (e) { /* no network */ }
+  if (S.ask !== A || A.link !== L) return;
+  if (!ok) L.at = 0;
+  linkState(A, ok ? 'waiting' : 'failed'); if (ok) pollLink(A, 3000);
+}
+function dropLink(A) { if (A.link && A.link.at) linkFetch(A.link, 'DELETE').catch(() => { /* it expires by itself */ }); }
+let linkTimer = 0;
+function pollLink(A, wait) { clearTimeout(linkTimer); linkTimer = setTimeout(() => checkLink(A), wait); }
+async function checkLink(A) {
+  const L = A.link; if (S.ask !== A || !L.at || document.hidden) return;   // continues when the page is shown again
+  let r = null, j = null;
+  try { r = await linkFetch(L, 'GET'); if (r.ok) j = await r.json(); } catch (e) { /* no network */ }
+  if (S.ask !== A || A.link !== L) return;
+  if (r && r.status === 404) {
+    if (L.state !== 'sending') renewLink(A, 'gone');
+    else if (Date.now() - L.at < 15000) pollLink(A, 3000);
+    else { L.at = 0; linkState(A, 'failed'); }   // the page was closed before the request got through
+    return;
+  }
+  if (j && j.state === 'done') {
+    let v;
+    try { v = A.check(JSON.stringify(j.result)); } catch (e) { dropLink(A); renewLink(A, 'bad'); return; }
+    lsSet('fit_linked', '1'); A.ok(v); toast('ได้ผลจาก Claude แล้ว'); return;
+  }
+  const s = j ? j.state : 'offline';
+  if (s !== L.state) linkState(A, s);
+  if (s === 'read') lsSet('fit_linked', '1');
+  pollLink(A, Date.now() - L.at > 5 * 60000 ? 8000 : 3000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ask && S.ask.link && S.ask.link.at) pollLink(S.ask, 0); });
+function linkSetup() {
+  return '<p class="muted">ทำครั้งเดียว แนะนำให้ทำบนคอมพิวเตอร์ ตัวเชื่อมต่อผูกกับบัญชี Claude ของคุณ</p><ol class="setup">' +
+    '<li>คัดลอกที่อยู่นี้ไว้วางใน Claude (ไม่ต้องเปิดในเบราว์เซอร์)<div class="copyrow"><code id="link_addr">' + esc(LINK_URL) + '/mcp</code><button class="btn-ghost" data-act="askaddr">คัดลอกที่อยู่</button></div></li>' +
+    '<li><a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">เปิดหน้าตัวเชื่อมต่อของ Claude</a> แล้วกด Add จากนั้นเลือก Add custom connector</li>' +
+    '<li>วางที่อยู่ในช่อง URL ตั้งชื่อ AI Fitness Coach กด Continue แล้วกด Add ถ้ามีปุ่ม Connect ให้กดด้วย</li></ol>' +
+    '<p class="muted">บัญชีฟรีเพิ่มได้ 1 ตัว ถ้าเป็นบัญชีขององค์กร ผู้ดูแลต้องเพิ่มให้ก่อน ถ้า Claude ยังหาไม่เจอ ให้กดปุ่ม + ในช่องแชต เลือก Connectors แล้วเปิด AI Fitness Coach</p>';
+}
+function viewLink(A) {
+  const L = A.link, known = lsGet('fit_linked') === '1';
+  return '<ol class="ask">' + (known ? '' : '<li class="card"><h2>เพิ่มตัวเชื่อมต่อใน Claude</h2>' + linkSetup() + '</li>') +
+    '<li class="card"><h2>เปิด Claude แล้วกดส่งข้อความ</h2><p class="muted">ถ้าช่องข้อความใน Claude ว่าง ให้คัดลอกข้อความนี้ไปวาง ถ้า Claude ขออนุญาตใช้ตัวเชื่อมต่อ ให้กดอนุญาต</p>' +
+      '<div class="copyrow"><span id="link_msg">' + esc(linkMsg(L)) + '</span><button class="btn-ghost" data-act="askmsg">คัดลอกข้อความ</button></div>' +
+      '<div class="formbar sub"><a class="btn" data-act="asklink" href="https://claude.ai/new?q=' + encodeURIComponent(linkMsg(L)) + '" target="_blank" rel="noopener noreferrer">เปิด Claude</a>' +
+      '<button class="btn-ghost" id="link_retry" data-act="askretry"' + (L.state === 'failed' ? '' : ' hidden') + '>ลองส่งอีกครั้ง</button></div>' +
+      '<p class="muted sub">เมื่อกดปุ่ม คำตอบเรื่องร่างกาย เป้าหมาย และสุขภาพจะพักที่เซิร์ฟเวอร์ของเว็บนี้ให้ Claude มาอ่าน และลบเมื่อได้ผลแล้วหรือครบ 1 ชั่วโมง</p></li>' +
+    '<li class="card"><h2>กลับมาหน้านี้</h2><p class="muted">ผลจะขึ้นเอง ไม่ต้องคัดลอกคำตอบ</p><p class="linkst ' + L.state + '" id="link_state" role="status">' + LINK_TEXT[L.state] + '</p></li></ol>' +
+    (known ? '<details class="why"><summary>Claude หาตัวเชื่อมต่อไม่เจอ</summary>' + linkSetup() + '</details>' : '');
+}
+
 /* ---------- asking Claude ---------- */
 // job: { title, done, fresh, again } where `again` holds what is needed to ask the same thing after a reload
 // check(text) returns the usable value or throws
@@ -52,29 +139,34 @@ async function askClaude(prompt, opts, job, check) {
     if (!sample) throw { code: 'unavailable' };
     return check((await sample(prompt, opts)).text);
   }
-  lsSet(ASK_KEY, JSON.stringify({ at: Date.now(), again: job.again }));
+  const kept = askKept; askKept = null;
   return new Promise((ok, no) => {
     const back = S.view;
-    const end = fn => v => { S.ask = null; lsDel(ASK_KEY); S.view = back; fn(v); };
-    S.ask = { prompt: prompt + ASK_FORMAT, job: job, check: check, text: '', err: '', copied: false, ok: end(ok), no: end(no) };
+    const end = fn => v => { dropLink(A); clearTimeout(linkTimer); S.ask = null; lsDel(ASK_KEY); S.view = back; fn(v); };
+    const A = S.ask = { ask: prompt, link: LINK_URL ? kept || newLink() : null, prompt: prompt + ASK_FORMAT, job: job, check: check, text: '', err: '', copied: false, ok: end(ok), no: end(no) };
+    keepAsk(A);
     S.view = 'ask'; render(); window.scrollTo(0, 0);
+    if (A.link && A.link.at) pollLink(A, 0);
   });
 }
+let askKept = null;   // the sent request that a reloaded page picks up again
+const keepAsk = A => lsSet(ASK_KEY, JSON.stringify({ at: Date.now(), again: A.job.again, link: A.link }));
 // a phone may reload this tab while the user is in the Claude app
 function resumeAsk() {
   let q = null;
   try { q = JSON.parse(lsGet(ASK_KEY)); } catch (e) { /* nothing usable */ }
   if (!q || !q.again || Date.now() - q.at > 864e5) { lsDel(ASK_KEY); return; }
-  const a = q.again;
+  const a = q.again, L = q.link;
   if (a.pid && !Store.profile(a.pid)) { lsDel(ASK_KEY); return; }
+  if (L && L.at && Date.now() - L.at < LINK_LIFE) askKept = L;
   if (a.kind === 'menu') { S.pid = a.pid; S.view = 'plan'; S.tab = 'info'; render(); makeMenu(); return; }
   if (!a.pid) { const d = readDraft(); S.draft = d ? d.draft : null; S.step = S.maxStep = d ? d.maxStep : 0; } else S.pid = a.pid;
   generate(a.F, a.pid || null, a.note || '', a.opts || {});
 }
 function viewAsk() {
   const A = S.ask, canRead = !!(navigator.clipboard && navigator.clipboard.readText);
-  return (A.job.fresh ? flowBar(4) : '') + '<div class="page-h"><div><h1>' + esc(A.job.title) + '</h1><p>ใช้บัญชี Claude ของคุณเอง ทำ 3 ขั้นตอนนี้</p></div></div>' +
-    '<ol class="ask">' +
+  return (A.job.fresh ? flowBar(4) : '') + '<div class="page-h"><div><h1>' + esc(A.job.title) + '</h1><p>ใช้บัญชี Claude ของคุณเอง ทำตามขั้นตอนนี้</p></div></div>' +
+    (A.link ? viewLink(A) + '<details class="why" id="byhand"' + (A.text || A.manual ? ' open' : '') + '><summary>ไม่ใช้ตัวเชื่อมต่อ คัดลอกและวางเอง</summary>' : '') + '<ol class="ask">' +
     '<li class="card"><h2>คัดลอกคำสั่ง</h2><p class="muted">คำสั่งนี้รวมข้อมูลร่างกาย เป้าหมาย และสุขภาพที่คุณตอบไว้</p>' +
       '<div class="formbar sub"><button class="btn" data-act="askcopy">' + (A.copied ? 'คัดลอกแล้ว กดเพื่อคัดลอกอีกครั้ง' : 'คัดลอกคำสั่ง') + '</button></div>' +
       '<details class="sub"' + (A.manual ? ' open' : '') + '><summary>ดูคำสั่งทั้งหมด</summary><textarea id="ask_prompt" readonly rows="8" aria-label="คำสั่งที่จะส่งให้ Claude">' + esc(A.prompt) + '</textarea></details></li>' +
@@ -82,14 +174,21 @@ function viewAsk() {
       '<div class="formbar sub"><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">เปิด Claude</a></div></li>' +
     '<li class="card"><h2>คัดลอกคำตอบกลับมาวาง</h2><p class="muted">รอให้ Claude ตอบจนจบ แล้วกดปุ่มคัดลอกที่คำตอบ</p>' +
       '<div class="field sub"><label for="ask_text">คำตอบจาก Claude</label><textarea id="ask_text" rows="5" spellcheck="false" placeholder="วางคำตอบที่นี่"' + (A.err ? ' aria-invalid="true"' : '') + ' aria-describedby="ask_err">' + esc(A.text) + '</textarea><span class="err" id="ask_err" role="alert">' + esc(A.err) + '</span></div>' +
-      '<div class="formbar sub">' + (canRead ? '<button class="btn-ghost" data-act="askpaste">วางจากคลิปบอร์ด</button>' : '') + '<button class="btn yellow" data-act="askdone">' + esc(A.job.done) + '</button></div></li></ol>' +
+      '<div class="formbar sub">' + (canRead ? '<button class="btn-ghost" data-act="askpaste">วางจากคลิปบอร์ด</button>' : '') + '<button class="btn yellow" data-act="askdone">' + esc(A.job.done) + '</button></div></li></ol>' + (A.link ? '</details>' : '') +
     '<p class="sub"><button class="btn-ghost" data-act="askcancel">ยกเลิกและย้อนกลับ</button></p>';
 }
 function askError(msg) {
   S.ask.err = msg; $('#ask_err').textContent = msg; $('#ask_text').setAttribute('aria-invalid', 'true'); $('#ask_text').focus();
 }
+async function copySmall(el, done) {
+  try { await navigator.clipboard.writeText(el.textContent); toast(done); }
+  catch (e) { const r = document.createRange(), s = getSelection(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); toast('เลือกข้อความให้แล้ว กดคัดลอกเอง', 5000); }
+}
 async function askAct(a) {
   const A = S.ask; if (!A) return;
+  if (a === 'addr') { copySmall($('#link_addr'), 'คัดลอกที่อยู่แล้ว'); return; }
+  if (a === 'msg') { copySmall($('#link_msg'), 'คัดลอกข้อความแล้ว วางใน Claude ได้เลย'); sendLink(A); return; }
+  if (a === 'link' || a === 'retry') { sendLink(A); return; }
   const box = $('#ask_text'); if (box) A.text = box.value;
   if (a === 'cancel') { A.no({ code: 'cancelled' }); return; }
   if (a === 'copy') {

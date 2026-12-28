@@ -686,3 +686,9 @@ details.more { border-bottom: 0; margin-top: 8px; } details.more summary { font-
 .ask h2 { font-size: 19px; line-height: 32px; } .ask a.btn { text-decoration: none; display: inline-flex; align-items: center; } .ask textarea { width: 100%; font-size: 16px; }
 @media (max-width: 560px) { .ask > li { padding: 16px; } .ask > li::before { left: 16px; } .ask h2 { padding-left: 42px; } .ask .btn, .ask .btn-ghost { width: 100%; justify-content: center; text-align: center; } }
 .daybtn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* website: connector */
+.setup { margin: 10px 0; padding-left: 20px; } .setup li { margin: 8px 0; } .setup a { color: var(--blue-ink); }
+.copyrow { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; } .copyrow > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; font-size: 15px; } .copyrow .btn-ghost { flex: none; }
+.linkst { margin: 10px 0 0; padding: 10px 14px; border-left: 4px solid var(--line); font-weight: 500; } .linkst.sending, .linkst.waiting { border-color: var(--yellow); } .linkst.read { border-color: var(--green); } .linkst.failed, .linkst.gone, .linkst.bad { border-color: var(--red); }
+#byhand .ask { margin: 8px 0 14px; }
+@media (max-width: 560px) { .copyrow { flex-direction: column; align-items: stretch; padding: 12px; } }
