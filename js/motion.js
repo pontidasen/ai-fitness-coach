@@ -132,14 +132,14 @@
     box.className = 'mo'; figs.className = 'mo-figs';
     svg.parentNode.insertBefore(box, svg); box.appendChild(figs);
     const fig = (node, cap) => { const F = document.createElement('figure'), t = document.createElement('figcaption'); t.textContent = cap; F.appendChild(node); F.appendChild(t); figs.appendChild(F); return F; };
-    const sideF = fig(svg, 'มองจากด้านข้าง');
+    const sideF = fig(svg, tr('มองจากด้านข้าง', 'Side view'));
     let front = null, fsvg = null, frontF = null;
     if (rig) {
-      fsvg = el('svg', { class: 'fig', role: 'img', 'aria-label': ex.th + ' ' + (rig.back ? 'มองจากด้านหลัง' : 'มองจากด้านหน้า') });
+      fsvg = el('svg', { class: 'fig', role: 'img', 'aria-label': ex.th + ' ' + (rig.back ? tr('มองจากด้านหลัง', 'Back view') : tr('มองจากด้านหน้า', 'Front view')) });
       el('line', { x1: -rig.w + 4, x2: rig.w - 4, y1: 158, y2: 158, class: 'sk-ground' }, fsvg);
-      front = buildFront(fsvg, ex.id, level); frontF = fig(fsvg, rig.back ? 'มองจากด้านหลัง' : 'มองจากด้านหน้า');
+      front = buildFront(fsvg, ex.id, level); frontF = fig(fsvg, rig.back ? tr('มองจากด้านหลัง', 'Back view') : tr('มองจากด้านหน้า', 'Front view'));
     } else if (m.still && window.FIT_GRIP) {
-      const h = document.createElement('div'); h.innerHTML = window.FIT_GRIP.still(ex.id); h.firstChild.setAttribute('viewBox', m.still); frontF = fig(h.firstChild, 'ท่าจับ ' + window.FIT_GRIP.cap(ex.id));
+      const h = document.createElement('div'); h.innerHTML = window.FIT_GRIP.still(ex.id); h.firstChild.setAttribute('viewBox', m.still); frontF = fig(h.firstChild, tr('ท่าจับ ', 'Grip: ') + window.FIT_GRIP.cap(ex.id));
     }
     const pose = e => { const J = sample(e); J.g = J.g || J.g0; J.mid = [J.hip[0] + J.u[0] * 22 - J.n[0] * 7, J.hip[1] + J.u[1] * 22 - J.n[1] * 7]; if (front) front(J, e); return J; };
 
@@ -193,7 +193,7 @@
         });
         if (dir !== shown) {
           shown = dir; arrows.forEach(t => { t[0].style.display = dir ? 'none' : ''; t[1].style.display = dir ? '' : 'none'; });
-          cue.firstChild.textContent = m.b ? 'จังหวะที่ ' + (dir + 1) : 'ทำต่อเนื่อง'; cue.lastChild.textContent = dir ? m.b : m.a; cue.classList.toggle('two', !!dir);
+          cue.firstChild.textContent = m.b ? tr('จังหวะที่ ', 'Phase ') + (dir + 1) : tr('ทำต่อเนื่อง', 'Continuous'); cue.lastChild.textContent = dir ? m.b : m.a; cue.classList.toggle('two', !!dir);
         }
       }
     };

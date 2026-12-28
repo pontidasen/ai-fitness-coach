@@ -329,7 +329,7 @@
       if (eq) eq(J, g, g2);
     };
   }
-  const gripHtml = id => (window.FIT_GRIP && window.FIT_GRIP.has(id) ? window.FIT_GRIP.html(id) : '') + (GRIP[id] ? '<h4>การจับและจัดท่า</h4><ul>' + GRIP[id].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
+  const gripHtml = id => (window.FIT_GRIP && window.FIT_GRIP.has(id) ? window.FIT_GRIP.html(id) : '') + (GRIP[id] ? '<h4>' + tr('การจับและจัดท่า', 'Grip and setup') + '</h4><ul>' + GRIP[id].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
 
   /* ---------- front / back map ----------
      left half only, in a 120 x 260 box; the right half is mirrored */
@@ -385,8 +385,8 @@
       '<path class="an-skin" d="' + smooth(HEAD) + '"/>' +
       '<path class="an-line" d="' + head + '"/><g>' + half(list, lines) + '</g><g transform="matrix(-1 0 0 1 120 0)">' + half(list, lines) + '</g>' +
       '<text x="60" y="269" text-anchor="middle">' + label + '</text></g>';
-    return '<svg class="chart mm an-map" viewBox="0 0 260 272" role="img" aria-label="แผนที่กล้ามเนื้อ หลัก: ' + esc(x.p.join(', ')) + ' รอง: ' + esc(x.s.join(', ')) + '">' +
-      fig(FRONT, 'ด้านหน้า', 0, F_LINE, FACE) + fig(BACK, 'ด้านหลัง', 140, B_LINE, NAPE) + '</svg>';
+    return '<svg class="chart mm an-map" viewBox="0 0 260 272" role="img" aria-label="' + tr('แผนที่กล้ามเนื้อ หลัก: ', 'Muscle map. Main: ') + esc(musList(x.p)) + tr(' รอง: ', '. Assisting: ') + esc(musList(x.s)) + '">' +
+      fig(FRONT, tr('ด้านหน้า', 'Front'), 0, F_LINE, FACE) + fig(BACK, tr('ด้านหลัง', 'Back'), 140, B_LINE, NAPE) + '</svg>';
   }
   function strandsOf(pts) {
     const fb = fibres(pts, 1, 1.5);

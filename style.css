@@ -74,6 +74,9 @@ select, input[type=number], input[type=text], input[type=date], textarea {
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 9px 12px; min-height: 44px; width: 100%;
 }
 textarea { min-height: 84px; resize: vertical; }
+html:lang(en) .daybtn.today::after { content: 'Today'; }
+.lang { display: flex; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } .lang[hidden] { display: none; } .top-ctl { margin-left: auto; }
+.lang button { border: 0; background: none; min-width: 44px; min-height: 40px; padding: 0 10px; font-size: 14px; font-weight: 500; cursor: pointer; } .lang button[aria-pressed="true"] { background: var(--blue); color: var(--on-blue); } .lang button:focus-visible { outline-offset: -3px; }
 select.compact { width: auto; min-height: 40px; padding: 6px 10px; max-width: 210px; }
 input:focus, select:focus, textarea:focus { border-color: var(--blue); }
 .err { color: var(--red); font-size: 13px; min-height: 0; }
@@ -157,7 +160,7 @@ legend .n { background: var(--blue); color: var(--on-blue); width: 24px; height:
 .daybtn small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
 .daybtn[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
 .daybtn[aria-pressed=true] small { color: rgba(255,255,255,.88); }
-.daybtn.today::after { content: 'วันนี้'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #2A2208; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 8px; }
+.daybtn.today::after { content: 'วันนี้'; white-space: nowrap; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #2A2208; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 8px; }
 .daybtn.done::before { content: ''; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--surface); }
 .dayhead { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin: 6px 0 14px; }
 .dayhead h2 { font-size: 21px; }
@@ -661,7 +664,9 @@ legend:focus { outline: none; }
   .inapp .brand span, .acct .lg { display: none; }
   .acct { min-width: 0; white-space: nowrap; } .acct b { overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
   body:not(.inapp) .acct { display: none; } .brand { font-size: 17px; }
-  select.compact { max-width: 170px; min-height: 44px; }
+  select.compact { max-width: 128px; min-height: 44px; } .top-ctl .btn { white-space: nowrap; flex: none; } .top-in { gap: 8px; } .lang button { min-height: 44px; }
+  /* beside the profile menu there is room for one button: the language to change to */
+  body:has(#profsel) .lang button[aria-pressed="true"] { display: none; } .top-ctl .acct, .top-ctl .acctb { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; }
   main { padding: 14px 14px 64px; }
   .page-h { margin-bottom: 12px; flex-wrap: nowrap; align-items: flex-start; } .page-h h1 { font-size: 23px; } .page-h .btn-ghost { flex: none; }
   .tabs { display: flex; margin-bottom: 14px; } .tab { flex: 1 0 auto; padding: 8px 10px; font-size: 14.5px; min-height: 44px; }
@@ -700,3 +705,5 @@ a.btn { text-decoration: none; } .setup { margin: 10px 0; padding-left: 20px; } 
 .qrrow { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 14px 0; } .qrrow > :last-child { flex: 1 1 240px; } .qrrow ol { margin: 6px 0; padding-left: 20px; } .qr { flex: none; width: 200px; } .qr svg { display: block; width: 100%; border-radius: 10px; }
 #sync_show { font-size: 17px; letter-spacing: .04em; } #sync_code { text-transform: uppercase; }
 .scan { position: relative; max-width: 420px; margin: 0 auto; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #000; } .scan video { width: 100%; height: 100%; object-fit: cover; display: block; } .scan::after { content: ""; position: absolute; inset: 16%; border: 3px solid var(--yellow); border-radius: 16px; pointer-events: none; }
+@media (max-width: 380px) { .lang button[aria-pressed="true"] { display: none; } }
+@media (max-width: 340px) { .top .brand span { display: none; } }

@@ -86,13 +86,13 @@
     for (let x = 4; x < 100; x += 5) s += line('gp-kn', x, 33, x + 3, 43);
     [33, 44.300, 55.700, 67].forEach(x => { s += tube('M' + x + ' 30L' + x + ' 50', 10) + '<path class="gp-nail" d="M' + (x - 2.500) + ' 50q2.500 -4 5 0v2.500q-2.500 2 -5 0z"/><path class="gp-crease" d="M' + (x - 3.500) + ' 38q3.500 1.500 7 0"/>'; });
     s += tube('M75 68Q72 59 50 59.500', 10.500) + '<path class="gp-nail" d="M47 57q-3.500 2.500 0 5h3v-5z"/>';
-    return wrap(s, flip, mark(true), 'นิ้วทั้งสี่กำรอบบาร์ นิ้วโป้งอ้อมมาทับ');
+    return wrap(s, flip, mark(true), tr('นิ้วทั้งสี่กำรอบบาร์ นิ้วโป้งอ้อมมาทับ', 'All four fingers wrapped around the bar, thumb over them'));
   }
   function closeSide(flip, bad) {
     const grip = tube('M50 72L50 54', 22) + '<circle class="gp-bo2" cx="50" cy="37" r="9.500"/><circle class="gp-bar2" cx="50" cy="37" r="8.300"/><circle class="gp-hole" cx="50" cy="37" r="2.500"/>' +
       tube('M41 58Q31 40 38 28Q48 18 60 25Q66 31 64 40', 8.500) + (bad ? tube('M43 62Q28 54 28 40', 8) : tube('M59 60Q74 52 71 36Q69 28 62 24', 8));
     const s = (bad ? '<g transform="translate(12 0)">' : '<g>') + forearm + (bad ? '<g transform="rotate(-42 50 76)">' + grip + '</g>' : grip + line('gp-guide', 50, 100, 50, 2)) + '</g>';
-    return wrap(s, flip, mark(!bad), bad ? 'ผิด: ข้อมือพับและนิ้วโป้งไม่อ้อมบาร์' : 'ถูก: ข้อมือตรงและนิ้วโป้งอ้อมบาร์');
+    return wrap(s, flip, mark(!bad), bad ? tr('ผิด: ข้อมือพับและนิ้วโป้งไม่อ้อมบาร์', 'Wrong: wrist bent and thumb not around the bar') : tr('ถูก: ข้อมือตรงและนิ้วโป้งอ้อมบาร์', 'Right: wrist straight and thumb around the bar'));
   }
 
   window.FIT_GRIP = {
@@ -105,12 +105,12 @@
     palm: tube('M0 -1L1 1', 9) + [-3.6, -1.2, 1.2, 3.6].map(x => tube('M' + x + ' -2V3', 2.4)).join(''),
     html(id) {
       const v = V[id]; if (!v) return '';
-      const flip = v.wr[1] < v.h[1], tool = v.bar != null ? 'บาร์' : 'ด้าม';
+      const flip = v.wr[1] < v.h[1], tool = v.bar != null ? tr('บาร์', 'bar') : tr('ด้าม', 'handle');
       const fig = (svg, cap) => '<figure>' + svg + '<figcaption>' + cap + '</figcaption></figure>';
-      return '<section class="gripbox"><h4>วิธีจับอุปกรณ์</h4><div class="gp-main"><div class="gp-pos">' + body(v) + '<p class="hint">' + v.cap + (v.bar != null ? ' เส้นประคือความกว้างไหล่' : '') + '</p></div>' +
+      return '<section class="gripbox"><h4>' + tr('วิธีจับอุปกรณ์', 'How to grip the equipment') + '</h4><div class="gp-main"><div class="gp-pos">' + body(v) + '<p class="hint">' + v.cap + (v.bar != null ? tr(' เส้นประคือความกว้างไหล่', '. The dashed lines show shoulder width.') : '') + '</p></div>' +
         '<ol class="gp-notes">' + v.notes.map(n => '<li><span>' + n + '</span></li>').join('') + '</ol></div>' +
-        (v.hand === 'cup' ? '' : '<div class="gp-close">' + fig(closeFront(flip), '<b>กำเต็มมือ</b> นิ้วทั้งสี่กำรอบ' + tool + ' นิ้วโป้งอ้อมมาทับ (มองฝั่งฝ่ามือ)') +
-          fig(closeSide(flip, false), '<b>ถูก</b> ข้อมือตรงแนวเดียวกับแขน') + fig(closeSide(flip, true), '<b>ผิด</b> ข้อมือพับ นิ้วโป้งไม่อ้อม' + tool + ' เสี่ยงหลุดมือ') + '</div>') + '</section>';
+        (v.hand === 'cup' ? '' : '<div class="gp-close">' + fig(closeFront(flip), '<b>' + tr('กำเต็มมือ', 'Full grip') + '</b>' + tr(' นิ้วทั้งสี่กำรอบ', ' All four fingers around the ') + tool + tr(' นิ้วโป้งอ้อมมาทับ (มองฝั่งฝ่ามือ)', ', thumb over them (seen from the palm side)')) +
+          fig(closeSide(flip, false), '<b>' + tr('ถูก', 'Right') + '</b>' + tr(' ข้อมือตรงแนวเดียวกับแขน', ' Wrist straight, in line with the forearm')) + fig(closeSide(flip, true), '<b>' + tr('ผิด', 'Wrong') + '</b>' + tr(' ข้อมือพับ นิ้วโป้งไม่อ้อม', ' Wrist bent, thumb not around the ') + tool + tr(' เสี่ยงหลุดมือ', '. The weight may slip.')) + '</div>') + '</section>';
     }
   };
 })();

@@ -31,7 +31,7 @@ function buildICS(P, time, today) {
   const hm = /^\d\d:\d\d$/.test(time) ? time.replace(':', '') + '00' : '180000';
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const monday = weekStart(parseISO(today));
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AI Fitness Coach//TH', 'CALSCALE:GREGORIAN'];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AI Fitness Coach//' + LANG.toUpperCase(), 'CALSCALE:GREGORIAN'];
   let count = 0;
   P.plan.days.forEach((d, i) => {
     if (d.type !== 'strength' && d.type !== 'cardio') return;
@@ -39,12 +39,12 @@ function buildICS(P, time, today) {
     if (first < today) first = addDays(first, 7);
     if (first > until) return;
     const lines = d.exercises.map((e, n) => (n + 1) + '. ' + EXMAP[e.id].th + ' ' + doseLabel(e));
-    if (d.cardio) lines.push('คาร์ดิโอ: ' + d.cardio);
+    if (d.cardio) lines.push(tr('คาร์ดิโอ: ', 'Cardio: ') + d.cardio);
     const min = d.minutes || P.form.minutes || 45;
     L.push('BEGIN:VEVENT', 'UID:' + P.pid + '-d' + i + '@ai-fitness-coach', 'DTSTAMP:' + stamp,
       'DTSTART:' + day(first) + 'T' + hm, 'DURATION:PT' + min + 'M',
       'RRULE:FREQ=WEEKLY;UNTIL=' + day(until) + 'T235959',
-      'SUMMARY:' + icsEsc('ออกกำลังกาย: ' + d.title), 'DESCRIPTION:' + icsEsc(lines.join('\n')),
+      'SUMMARY:' + icsEsc(tr('ออกกำลังกาย: ', 'Workout: ') + d.title), 'DESCRIPTION:' + icsEsc(lines.join('\n')),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(d.title), 'TRIGGER:-PT30M', 'END:VALARM',
       'END:VEVENT');
     count++;
@@ -54,19 +54,19 @@ function buildICS(P, time, today) {
 }
 
 function calendarModal() {
-  openModal('<div class="modal-h"><h2 id="mt">บันทึกแผนลงปฏิทิน</h2><button class="btn-ghost sm" data-act="close">ปิด</button></div>' +
-    '<p>ดาวน์โหลดไฟล์ .ics แล้วเปิดด้วย Google Calendar, Outlook หรือปฏิทินในมือถือ ระบบสร้างนัดซ้ำทุกสัปดาห์เฉพาะวันฝึก จนถึงวันครบกำหนดเป้าหมาย พร้อมเตือนก่อน 30 นาที</p>' +
-    '<div class="field sub"><label for="cal_time">เวลาเริ่มฝึก</label><input id="cal_time" type="time" value="' + esc(lsGet('fit_time') || '18:00') + '"></div>' +
-    '<div class="formbar sub"><button class="btn" data-act="dlcal">ดาวน์โหลดไฟล์ปฏิทิน</button></div>' +
-    '<p class="hint sub">ถ้าแก้แผนภายหลัง ให้ลบนัดเดิมในปฏิทินก่อนนำเข้าใหม่ เพื่อไม่ให้ซ้ำกัน</p>');
+  openModal('<div class="modal-h"><h2 id="mt">' + tr('บันทึกแผนลงปฏิทิน', 'Add the plan to your calendar') + '</h2><button class="btn-ghost sm" data-act="close">' + tr('ปิด', 'Close') + '</button></div>' +
+    '<p>' + tr('ดาวน์โหลดไฟล์ .ics แล้วเปิดด้วย Google Calendar, Outlook หรือปฏิทินในมือถือ ระบบสร้างนัดซ้ำทุกสัปดาห์เฉพาะวันฝึก จนถึงวันครบกำหนดเป้าหมาย พร้อมเตือนก่อน 30 นาที', 'Download the .ics file and open it with Google Calendar, Outlook or your phone\'s calendar. It repeats every week on training days only, until your goal deadline, with a reminder 30 minutes before.') + '</p>' +
+    '<div class="field sub"><label for="cal_time">' + tr('เวลาเริ่มฝึก', 'Start time') + '</label><input id="cal_time" type="time" value="' + esc(lsGet('fit_time') || '18:00') + '"></div>' +
+    '<div class="formbar sub"><button class="btn" data-act="dlcal">' + tr('ดาวน์โหลดไฟล์ปฏิทิน', 'Download calendar file') + '</button></div>' +
+    '<p class="hint sub">' + tr('ถ้าแก้แผนภายหลัง ให้ลบนัดเดิมในปฏิทินก่อนนำเข้าใหม่ เพื่อไม่ให้ซ้ำกัน', 'If you change the plan later, delete the old events from your calendar before importing again, so they do not appear twice.') + '</p>');
 }
 
 async function downloadCalendar() {
   const P = curP(), time = $('#cal_time').value || '18:00';
   const cal = buildICS(P, time);
-  if (!cal.count) { toast('แผนนี้ยังไม่มีวันฝึก'); return; }
+  if (!cal.count) { toast(tr('แผนนี้ยังไม่มีวันฝึก', 'This plan has no training days yet')); return; }
   lsSet('fit_time', time);
-  if (await saveFile('fitness-plan.ics', cal.text, 'text/calendar;charset=utf-8')) { closeModal(); toast('สร้างไฟล์ปฏิทินแล้ว ' + cal.count + ' วันฝึกต่อสัปดาห์ เปิดไฟล์เพื่อนำเข้าปฏิทิน', 6000); }
+  if (await saveFile('fitness-plan.ics', cal.text, 'text/calendar;charset=utf-8')) { closeModal(); toast(tr('สร้างไฟล์ปฏิทินแล้ว ', 'Calendar file created. Training days per week: ') + cal.count + tr(' วันฝึกต่อสัปดาห์ เปิดไฟล์เพื่อนำเข้าปฏิทิน', '. Open the file to add them to your calendar.'), 6000); }
 }
 // true when the file was handed over; a "no" from the viewer is not an error
 async function saveFile(filename, data, type) {
@@ -84,7 +84,7 @@ async function saveFile(filename, data, type) {
     }
     return true;
   } catch (e) {
-    if (!e || e.code !== 'declined') toast('ดาวน์โหลดไม่สำเร็จในหน้านี้ ลองเปิดในเบราว์เซอร์บนคอมพิวเตอร์', 6000);
+    if (!e || e.code !== 'declined') toast(tr('ดาวน์โหลดไม่สำเร็จในหน้านี้ ลองเปิดในเบราว์เซอร์บนคอมพิวเตอร์', 'The download did not work on this page. Try opening it in a browser on a computer.'), 6000);
     return false;
   }
 }
@@ -96,9 +96,9 @@ const Voice = {
   async init() { // claude.ai voice, when the page has it
     if (!this.tts) this.tts = await withTimeout(useCap('tts'), 8000);
   },
-  thaiVoice() {
+  ownVoice() {
     const s = this.synth();
-    return s ? s.getVoices().find(v => /^th([-_]|$)/i.test(v.lang)) || null : null;
+    return s ? s.getVoices().find(v => tr(/^th([-_]|$)/i, /^en([-_]|$)/i).test(v.lang)) || null : null;
   },
   stop() {
     this.run++;
@@ -112,14 +112,14 @@ const Voice = {
     const run = this.run;
     const native = () => {
       const s = this.synth(); if (!s || run !== this.run) return;
-      const v = this.thaiVoice();
+      const v = this.ownVoice();
       lines.forEach(t => {
         const u = new SpeechSynthesisUtterance(t);
-        u.lang = 'th-TH'; if (v) u.voice = v;
+        u.lang = tr('th-TH', 'en-US'); if (v) u.voice = v;
         s.speak(u);
       });
     };
-    if (this.tts) this.tts.speak(lines.join('\n').slice(0, 2000), { language: 'th' }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) { this.tts = null; native(); } });
+    if (this.tts) this.tts.speak(lines.join('\n').slice(0, 2000), { language: LANG }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) { this.tts = null; native(); } });
     else native();
   },
   async toggle() {
@@ -128,9 +128,9 @@ const Voice = {
     if (!this.on) { this.stop(); return; }
     await this.init();
     const s = this.synth();
-    if (!this.tts && !s) { this.on = false; toast('เบราว์เซอร์นี้ไม่รองรับเสียงพูด'); return; }
-    // voices can load late: an empty list is not proof that Thai is missing
-    if (!this.tts && s.getVoices().length && !this.thaiVoice()) toast('เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งได้ในการตั้งค่าเสียงพูดของระบบ', 7000);
+    if (!this.tts && !s) { this.on = false; toast(tr('เบราว์เซอร์นี้ไม่รองรับเสียงพูด', 'This browser does not support speech')); return; }
+    // voices can load late: an empty list is not proof that the language is missing
+    if (!this.tts && s.getVoices().length && !this.ownVoice()) toast(tr('เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งได้ในการตั้งค่าเสียงพูดของระบบ', 'This device has no English voice yet. You can add one in the system speech settings.'), 7000);
     this.key = '';
   }
 };
@@ -148,10 +148,10 @@ function voiceSync() {
   const key = [S.pid, S.day, i, e.id].join('|');
   if (key === Voice.key) return;
   Voice.key = key;
-  Voice.say(['ท่าที่ ' + (i + 1) + ' ' + EXMAP[e.id].th, 'ใช้' + (loadLabel(e) || 'น้ำหนักตามแผน'), setsNow(e, journey(P)) + ' เซ็ต เซ็ตละ ' + repsLabel(e.reps), 'พัก ' + e.rest + ' วินาที']);
+  Voice.say([tr('ท่าที่ ', 'Exercise ') + (i + 1) + ' ' + EXMAP[e.id].th, tr('ใช้', 'Weight: ') + (loadLabel(e) || tr('น้ำหนักตามแผน', 'as in the plan')), setsNow(e, journey(P)) + tr(' เซ็ต เซ็ตละ ', ' ' + plural(setsNow(e, journey(P)), 'set') + ' of ') + repsLabel(e.reps), tr('พัก ', 'Rest for ') + e.rest + tr(' วินาที', ' seconds')]);
 }
 function voiceSteps() {
   const d = curP().plan.days[S.day], x = EXMAP[d.exercises[clamp(S.exIdx || 0, 0, d.exercises.length - 1)].id];
-  if (!Voice.on) { toast('เปิดเสียงโค้ชก่อน'); return; }
+  if (!Voice.on) { toast(tr('เปิดเสียงโค้ชก่อน', 'Turn on the voice coach first')); return; }
   Voice.say([x.th].concat(x.steps));
 }

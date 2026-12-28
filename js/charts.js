@@ -2,7 +2,7 @@
 /* SVG charts drawn from the log: weight trend, goal journey track, consistency grid. All colors come from CSS tokens. */
 
 function thDate(t, long) {
-  return new Date(t).toLocaleDateString('th-TH', long ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
+  return new Date(t).toLocaleDateString(LOCALE, long ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
 }
 
 // charts are drawn at the size they are shown, so their text stays readable on a phone
@@ -25,7 +25,7 @@ function lineChart(pts, o) {
   const X = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
   const Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
   const dec = o.dec != null ? o.dec : 1;
-  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label || 'กราฟแนวโน้ม') + '">';
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label || tr('กราฟแนวโน้ม', 'Trend chart')) + '">';
   for (let i = 0; i <= 4; i++) {
     const v = lo + (hi - lo) * i / 4, y = Y(v);
     s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
@@ -39,12 +39,12 @@ function lineChart(pts, o) {
   if (o.deadlineT != null && o.deadlineT >= x0 && o.deadlineT <= x1) {
     const x = X(o.deadlineT).toFixed(1);
     s += '<line class="dl" x1="' + x + '" x2="' + x + '" y1="' + m.t + '" y2="' + (H - m.b) + '"/>';
-    s += '<text x="' + x + '" y="' + (m.t - 4) + '" text-anchor="end" class="dlt">กำหนด</text>';
+    s += '<text x="' + x + '" y="' + (m.t - 4) + '" text-anchor="end" class="dlt">' + tr('กำหนด', 'Deadline') + '</text>';
   }
   if (o.target != null) {
     const y = Y(o.target).toFixed(1);
     s += '<line class="tg" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y + '" y2="' + y + '"/>';
-    s += '<text class="tgt" x="' + (m.l + 4) + '" y="' + (Y(o.target) - 5).toFixed(1) + '">เป้าหมาย ' + o.target + '</text>';
+    s += '<text class="tgt" x="' + (m.l + 4) + '" y="' + (Y(o.target) - 5).toFixed(1) + '">' + tr('เป้าหมาย ', 'Goal ') + o.target + '</text>';
   }
   if (o.proj && o.proj.length === 2) {
     s += '<line class="pj" x1="' + X(o.proj[0].t).toFixed(1) + '" y1="' + Y(o.proj[0].v).toFixed(1) + '" x2="' + X(o.proj[1].t).toFixed(1) + '" y2="' + Y(o.proj[1].v).toFixed(1) + '"/>';
@@ -72,10 +72,10 @@ function journeyTrack(J) {
   const tf = clamp(J.elapsedFrac, 0, 1);
   const yw = 62, yt = 122;
   let s = '<svg class="chart journey" viewBox="0 0 ' + W + ' 168" role="img" aria-label="' +
-    esc(hasW ? 'ความคืบหน้า ' + Math.round(f * 100) + ' เปอร์เซ็นต์ จากน้ำหนัก ' + J.startW + ' ไป ' + J.target + ' กิโลกรัม' : 'ผ่านไปแล้ว ' + Math.round(tf * 100) + ' เปอร์เซ็นต์ของเวลาที่ตั้งไว้') + '">';
+    esc(hasW ? tr('ความคืบหน้า ', 'Progress ') + Math.round(f * 100) + tr(' เปอร์เซ็นต์ จากน้ำหนัก ', ' percent, from ') + J.startW + tr(' ไป ', ' to ') + J.target + tr(' กิโลกรัม', ' kilograms') : tr('ผ่านไปแล้ว ', 'Time used: ') + Math.round(tf * 100) + tr(' เปอร์เซ็นต์ของเวลาที่ตั้งไว้', ' percent of the planned time')) + '">';
   if (hasW) {
-    s += '<text x="' + x0 + '" y="26" text-anchor="start" class="lbl">เริ่ม ' + J.startW + '</text>';
-    s += '<text x="' + x1 + '" y="26" text-anchor="end" class="lbl goal">เป้า ' + J.target + '</text>';
+    s += '<text x="' + x0 + '" y="26" text-anchor="start" class="lbl">' + tr('เริ่ม ', 'Start ') + J.startW + '</text>';
+    s += '<text x="' + x1 + '" y="26" text-anchor="end" class="lbl goal">' + tr('เป้า ', 'Goal ') + J.target + '</text>';
     s += '<line class="trk" x1="' + x0 + '" x2="' + x1 + '" y1="' + yw + '" y2="' + yw + '"/>';
     s += '<line class="trk-on" x1="' + x0 + '" x2="' + (x0 + L * f).toFixed(1) + '" y1="' + yw + '" y2="' + yw + '"/>';
     [0.25, 0.5, 0.75].forEach(m => {
@@ -87,12 +87,12 @@ function journeyTrack(J) {
     s += '<path class="flag" d="M' + x1 + ' ' + (yw + 8) + 'V' + (yw - 22) + 'L' + (x1 - 20) + ' ' + (yw - 15) + 'L' + x1 + ' ' + (yw - 8) + '"/>';
     const px = x0 + L * f;
     s += '<circle class="pin" cx="' + px.toFixed(1) + '" cy="' + yw + '" r="11"/>';
-    s += '<text class="pin-t" x="' + px.toFixed(1) + '" y="' + (yw - 18) + '" text-anchor="middle">' + J.cur + ' กก.</text>';
+    s += '<text class="pin-t" x="' + px.toFixed(1) + '" y="' + (yw - 18) + '" text-anchor="middle">' + J.cur + tr(' กก.', ' kg') + '</text>';
   }
   // time row
   const yy = hasW ? yt : 80;
   s += '<text x="' + x0 + '" y="' + (yy - 14) + '" text-anchor="start" class="sm">' + thDate(parseISO(J.startISO), true) + '</text>';
-  s += '<text x="' + x1 + '" y="' + (yy - 14) + '" text-anchor="end" class="sm">กำหนด ' + thDate(parseISO(J.deadline), true) + '</text>';
+  s += '<text x="' + x1 + '" y="' + (yy - 14) + '" text-anchor="end" class="sm">' + tr('กำหนด ', 'Deadline ') + thDate(parseISO(J.deadline), true) + '</text>';
   s += '<line class="trk t" x1="' + x0 + '" x2="' + x1 + '" y1="' + yy + '" y2="' + yy + '"/>';
   for (let w = 4; w < J.totalWeeks; w += 4) {
     const x = x0 + L * (w / J.totalWeeks);
@@ -100,7 +100,7 @@ function journeyTrack(J) {
   }
   const tx = x0 + L * tf;
   s += '<path class="now" d="M' + tx.toFixed(1) + ' ' + (yy - 3) + 'l-6 -9h12z"/>';
-  s += '<text x="' + tx.toFixed(1) + '" y="' + (yy + 22) + '" text-anchor="' + (tf > 0.85 ? 'end' : tf < 0.12 ? 'start' : 'middle') + '" class="sm now-t">วันนี้ สัปดาห์ที่ ' + Math.min(J.week, J.totalWeeks) + '/' + J.totalWeeks + '</text>';
+  s += '<text x="' + tx.toFixed(1) + '" y="' + (yy + 22) + '" text-anchor="' + (tf > 0.85 ? 'end' : tf < 0.12 ? 'start' : 'middle') + '" class="sm now-t">' + tr('วันนี้ สัปดาห์ที่ ', 'Today, week ') + Math.min(J.week, J.totalWeeks) + '/' + J.totalWeeks + '</text>';
   return s + '</svg>';
 }
 
@@ -111,8 +111,8 @@ function consistencyGrid(P, weeks) {
   const start = addDays(weekStart(new Date()), -(weeks - 1) * 7);
   const today = isoDate(), began = isoDate(new Date(P.createdAt));
   const sess = Store.sessions(P.pid);
-  let s = '<svg class="chart grid-c" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ปฏิทินการฝึกย้อนหลัง ' + weeks + ' สัปดาห์">';
-  [0, 2, 4, 6].forEach(d => { s += '<text x="0" y="' + (top + d * (cell + gap) + 11) + '" class="sm">' + DS[d].replace('.', '') + '</text>'; });
+  let s = '<svg class="chart grid-c" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('ปฏิทินการฝึกย้อนหลัง ', 'Training calendar, last ') + weeks + tr(' สัปดาห์', ' weeks') + '">';
+  [0, 2, 4, 6].forEach(d => { s += '<text x="0" y="' + (top + d * (cell + gap) + 11) + '" class="sm">' + tr(DS[d].replace('.', ''), DS[d][0]) + '</text>'; });
   for (let w = 0; w < weeks; w++) {
     for (let d = 0; d < 7; d++) {
       const date = addDays(start, w * 7 + d);
@@ -121,11 +121,11 @@ function consistencyGrid(P, weeks) {
       let cls = 'c-none', tip = '';
       const done = sess[date] && sess[date].finished;
       if (date < began && !done && !doneIds(sess[date]).length) cls = 'c-pre';
-      else if (done) { cls = 'c-done'; tip = 'ทำครบ'; }
-      else if (doneIds(sess[date]).length) { cls = 'c-part'; tip = 'ทำบางท่า'; }
+      else if (done) { cls = 'c-done'; tip = tr('ทำครบ', 'All done'); }
+      else if (doneIds(sess[date]).length) { cls = 'c-part'; tip = tr('ทำบางท่า', 'Partly done'); }
       else if (date > today) cls = 'c-fut';
       else if (date === today) cls = 'c-today';
-      else if (planned) { cls = 'c-miss'; tip = 'พลาดวันฝึก'; }
+      else if (planned) { cls = 'c-miss'; tip = tr('พลาดวันฝึก', 'Missed'); }
       else cls = 'c-rest';
       s += '<rect class="' + cls + (date === today ? ' c-now' : '') + '" x="' + x + '" y="' + y + '" width="' + cell + '" height="' + cell + '" rx="3"><title>' + thDate(parseISO(date).getTime(), true) + (tip ? ' : ' + tip : '') + '</title></rect>';
     }
@@ -161,9 +161,9 @@ function muscleMap(x) {
   x.s.forEach(n => (MM_MAP[n] || []).forEach(k => { lvl[k] = 's'; }));
   x.p.forEach(n => (MM_MAP[n] || []).forEach(k => { lvl[k] = 'p'; }));
   const regs = R => Object.keys(R).map(k => R[k].map(e => '<ellipse class="mm-r' + (lvl[k] ? ' mm-' + lvl[k] : '') + '" cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '"/>').join('')).join('');
-  return '<svg class="chart mm" viewBox="0 0 260 272" role="img" aria-label="แผนที่กล้ามเนื้อ หลัก: ' + esc(x.p.join(', ')) + ' รอง: ' + esc(x.s.join(', ')) + '">' +
-    '<g>' + mmBody() + regs(MM_F) + '<text x="60" y="268" text-anchor="middle">ด้านหน้า</text></g>' +
-    '<g transform="translate(140 0)">' + mmBody() + regs(MM_B) + '<text x="60" y="268" text-anchor="middle">ด้านหลัง</text></g></svg>';
+  return '<svg class="chart mm" viewBox="0 0 260 272" role="img" aria-label="' + tr('แผนที่กล้ามเนื้อ หลัก: ', 'Muscle map. Main: ') + esc(musList(x.p)) + tr(' รอง: ', '. Assisting: ') + esc(musList(x.s)) + '">' +
+    '<g>' + mmBody() + regs(MM_F) + '<text x="60" y="268" text-anchor="middle">' + tr('ด้านหน้า', 'Front') + '</text></g>' +
+    '<g transform="translate(140 0)">' + mmBody() + regs(MM_B) + '<text x="60" y="268" text-anchor="middle">' + tr('ด้านหลัง', 'Back') + '</text></g></svg>';
 }
 
 
@@ -171,5 +171,5 @@ function muscleMap(x) {
 const PHOTOS = { plank: 'Klaus Nielsen', squat: 'MART PRODUCTION', mountain_climber: 'Polina Tankilevitch', pullup: 'Ketut Subiyanto' };
 function photoFig(x) {
   if (!PHOTOS[x.id]) return '';
-  return '<figure class="photo"><img src="img/' + x.id + '.jpg" alt="ภาพคนจริงทำท่า ' + esc(x.th) + '" loading="lazy"><figcaption>ภาพ: ' + esc(PHOTOS[x.id]) + ' / Pexels</figcaption></figure>';
+  return '<figure class="photo"><img src="img/' + x.id + '.jpg" alt="' + tr('ภาพคนจริงทำท่า ', 'Photo of a person doing ') + esc(x.th) + '" loading="lazy"><figcaption>' + tr('ภาพ: ', 'Photo: ') + esc(PHOTOS[x.id]) + ' / Pexels</figcaption></figure>';
 }

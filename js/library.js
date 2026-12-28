@@ -315,7 +315,7 @@
       this.period = (opt.period || 3.8) / (ex.speed || 1);
       this.t = 0; this.last = 0; this.e = -1; this.playing = !reduceMotion;
       host.textContent = '';
-      const svg = el('svg', { viewBox: VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.h, role: 'img', 'aria-label': 'อนิเมชันท่า ' + ex.th, class: 'fig' }, host);
+      const svg = el('svg', { viewBox: VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.h, role: 'img', 'aria-label': tr('อนิเมชันท่า ', 'Animation: ') + ex.th, class: 'fig' }, host);
       this.svg = svg;
       el('line', { x1: 8, x2: VB.w - 8, y1: GROUND, y2: GROUND, class: 'sk-ground' }, svg);
       this.shadow = el('ellipse', { cy: GROUND, ry: 3.5, class: 'fg-shadow' }, svg);
@@ -384,19 +384,19 @@
       this.btn.addEventListener('click', () => { this.playing = !this.playing; this.last = 0; this.syncBtn(); });
       this.slider = document.createElement('input');
       this.slider.type = 'range'; this.slider.min = 0; this.slider.max = 100; this.slider.value = 0;
-      this.slider.setAttribute('aria-label', 'เลื่อนดูท่าตั้งแต่ท่าเริ่มต้นถึงท่าสุดท้าย');
+      this.slider.setAttribute('aria-label', tr('เลื่อนดูท่าตั้งแต่ท่าเริ่มต้นถึงท่าสุดท้าย', 'Slide from the starting position to the end position'));
       this.slider.addEventListener('input', () => {
         const v = this.slider.value / 100;
         this.playing = false; this.syncBtn(); this.draw(v);
         this.t = this.ex.hold ? Math.acos(1 - 2 * v) / (2 * Math.PI) * this.period : v * 0.42 * this.period;
       });
-      const l1 = document.createElement('span'); l1.textContent = 'เริ่ม'; l1.className = 'ctl-end';
-      const l2 = document.createElement('span'); l2.textContent = 'สุด'; l2.className = 'ctl-end';
+      const l1 = document.createElement('span'); l1.textContent = tr('เริ่ม', 'Start'); l1.className = 'ctl-end';
+      const l2 = document.createElement('span'); l2.textContent = tr('สุด', 'End'); l2.className = 'ctl-end';
       bar.appendChild(this.btn); bar.appendChild(l1); bar.appendChild(this.slider); bar.appendChild(l2);
       host.insertBefore(bar, before || null);
       this.syncBtn();
     }
-    syncBtn() { if (this.btn) this.btn.textContent = this.playing ? 'หยุดชั่วคราว' : 'เล่นต่อ'; }
+    syncBtn() { if (this.btn) this.btn.textContent = this.playing ? tr('หยุดชั่วคราว', 'Pause') : tr('เล่นต่อ', 'Play'); }
     ease() {
       const p = (this.t / this.period) % 1;
       if (this.ex.hold) return 0.5 - 0.5 * Math.cos(2 * Math.PI * p);

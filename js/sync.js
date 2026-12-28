@@ -198,7 +198,7 @@ function syncNow() {
   const go = () => syncRound().catch(e => (e && e.name === 'QuotaExceededError' ? 'full' : 'offline'));
   Sync.running = (navigator.locks ? navigator.locks.request('fit_sync', go) : go()).then(r => {
     Sync.running = null;
-    if (r === 'lost') { syncLabel(''); toast('ข้อมูลซิงก์ถูกลบออกจากเซิร์ฟเวอร์แล้ว เครื่องนี้หยุดซิงก์ ข้อมูลในเครื่องยังอยู่ครบ', 8000); if ($('#syncbox')) closeModal(); if (S.view === 'pick') render(); }
+    if (r === 'lost') { syncLabel(''); toast(tr('ข้อมูลซิงก์ถูกลบออกจากเซิร์ฟเวอร์แล้ว เครื่องนี้หยุดซิงก์ ข้อมูลในเครื่องยังอยู่ครบ', 'The synced data was deleted from the server. This device has stopped syncing, and its data is still here.'), 8000); if ($('#syncbox')) closeModal(); if (S.view === 'pick') render(); }
     else syncLabel(r === 'new' ? 'ok' : r);
     if (Sync.again) { Sync.again = false; return syncNow(); }
     syncPlan(); return r;
@@ -216,43 +216,43 @@ function syncShown() {
   const before = Store.profiles().map(p => p.pid);
   Store.docs = LocalDocs.load();
   const fresh = Store.profiles().filter(p => before.indexOf(p.pid) < 0);
-  if (fresh.length) toast('ได้โปรไฟล์ ' + fresh.map(p => p.nick).join(', ') + ' จากอีกเครื่องแล้ว', 6000);
+  if (fresh.length) toast(tr('ได้โปรไฟล์ ', 'Received profiles from the other device: ') + fresh.map(p => p.nick).join(', ') + tr(' จากอีกเครื่องแล้ว', ''), 6000);
   if ((S.view === 'plan' || S.view === 'work') && !curP()) { closeModal(); if (S.view === 'work') endWork(); openPick(); return; }
   if (!editingNow() && (S.view === 'pick' || S.view === 'plan') && ($('#ovl').hidden || $('#syncbox'))) render();
 }
 
 /* ---------- screens ---------- */
-const SYNC_TEXT = { busy: 'กำลังซิงก์', ok: 'ซิงก์แล้ว', offline: 'รอซิงก์', full: 'พื้นที่เต็ม' };
-const SYNC_LONG = { busy: 'กำลังซิงก์', ok: 'ข้อมูลตรงกันแล้ว', offline: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ชั่วคราว ข้อมูลเก็บในเครื่องนี้ก่อน และจะซิงก์ให้เอง', full: 'พื้นที่เก็บข้อมูลเต็ม บางรายการยังไม่ได้ซิงก์' };
-const syncTop = () => '<button class="acct acctb" data-act="sync" aria-label="ซิงก์ข้อมูลหลายเครื่อง"><span class="dot' + (Sync.state === 'offline' || Sync.state === 'full' ? ' off' : '') + '"></span><span id="synctxt">' + (syncGet() ? SYNC_TEXT[Sync.state] || SYNC_TEXT.busy : 'เก็บในเครื่องนี้') + '</span></button>';
+const SYNC_TEXT = { busy: tr('กำลังซิงก์', 'Syncing'), ok: tr('ซิงก์แล้ว', 'Synced'), offline: tr('รอซิงก์', 'Waiting to sync'), full: tr('พื้นที่เต็ม', 'Storage full') };
+const SYNC_LONG = { busy: tr('กำลังซิงก์', 'Syncing'), ok: tr('ข้อมูลตรงกันแล้ว', 'Everything is up to date'), offline: tr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ชั่วคราว ข้อมูลเก็บในเครื่องนี้ก่อน และจะซิงก์ให้เอง', 'Cannot reach the server for now. Your data is saved on this device and will sync by itself.'), full: tr('พื้นที่เก็บข้อมูลเต็ม บางรายการยังไม่ได้ซิงก์', 'Storage is full. Some items have not synced yet.') };
+const syncTop = () => '<button class="acct acctb" data-act="sync" aria-label="' + tr('ซิงก์ข้อมูลหลายเครื่อง', 'Sync data across devices') + '"><span class="dot' + (Sync.state === 'offline' || Sync.state === 'full' ? ' off' : '') + '"></span><span id="synctxt">' + (syncGet() ? SYNC_TEXT[Sync.state] || SYNC_TEXT.busy : tr('เก็บในเครื่องนี้', 'Saved on this device')) + '</span></button>';
 function syncLabel(s) {
   Sync.state = s;
-  const t = $('#synctxt'); if (t) { t.textContent = syncGet() ? SYNC_TEXT[s] || SYNC_TEXT.busy : 'เก็บในเครื่องนี้'; t.previousElementSibling.classList.toggle('off', s === 'offline' || s === 'full'); }
+  const t = $('#synctxt'); if (t) { t.textContent = syncGet() ? SYNC_TEXT[s] || SYNC_TEXT.busy : tr('เก็บในเครื่องนี้', 'Saved on this device'); t.previousElementSibling.classList.toggle('off', s === 'offline' || s === 'full'); }
   const l = $('#syncline'); if (l && SYNC_LONG[s]) { l.textContent = SYNC_LONG[s]; l.className = 'linkst ' + (s === 'ok' ? 'read' : s === 'busy' ? 'waiting' : 'failed'); }
 }
 function syncCard(ps) {
   if (!syncCan()) return '';
-  if (syncGet()) return '<section class="card synccard"><div><h3>ซิงก์ทุกเครื่องเปิดอยู่</h3><p class="muted">แก้หรือกด "ทำแล้ว" ในเครื่องไหน เครื่องอื่นที่เชื่อมไว้จะเห็นด้วย</p></div><button class="btn-ghost" data-act="sync">เพิ่มเครื่องหรือดูรหัส</button></section>';
-  return '<section class="card synccard"><div><h3>' + (ps.length ? 'ใช้โปรไฟล์นี้ในเครื่องอื่นด้วย' : 'เคยสร้างโปรไฟล์ในเครื่องอื่นแล้ว') + '</h3><p class="muted">ตอนนี้โปรไฟล์อยู่เฉพาะในเบราว์เซอร์ที่สร้าง เปิดซิงก์แล้วทุกเครื่องจะเห็นข้อมูลเดียวกัน</p></div><button class="btn" data-act="sync">เชื่อมเครื่อง</button></section>';
+  if (syncGet()) return '<section class="card synccard"><div><h3>' + tr('ซิงก์ทุกเครื่องเปิดอยู่', 'Sync is on for all devices') + '</h3><p class="muted">' + tr('แก้หรือกด "ทำแล้ว" ในเครื่องไหน เครื่องอื่นที่เชื่อมไว้จะเห็นด้วย', 'Edit something or press “Mark as done” on one device, and your other linked devices will see it too.') + '</p></div><button class="btn-ghost" data-act="sync">' + tr('เพิ่มเครื่องหรือดูรหัส', 'Add a device or see the code') + '</button></section>';
+  return '<section class="card synccard"><div><h3>' + (ps.length ? tr('ใช้โปรไฟล์นี้ในเครื่องอื่นด้วย', 'Use this profile on other devices too') : tr('เคยสร้างโปรไฟล์ในเครื่องอื่นแล้ว', 'Already have a profile on another device?')) + '</h3><p class="muted">' + tr('ตอนนี้โปรไฟล์อยู่เฉพาะในเบราว์เซอร์ที่สร้าง เปิดซิงก์แล้วทุกเครื่องจะเห็นข้อมูลเดียวกัน', 'Right now a profile exists only in the browser that created it. Turn on sync and every device will see the same data.') + '</p></div><button class="btn" data-act="sync">' + tr('เชื่อมเครื่อง', 'Link devices') + '</button></section>';
 }
 function syncModal(err, type) {   // type: show the code box even if this browser is linked already
-  const st = type ? null : syncGet(), top = t => '<div class="modal-h" id="syncbox"><h2 id="mt">' + t + '</h2><button class="btn-ghost sm" data-act="close">ปิด</button></div>';
-  const enter = '<div class="field sub"><label for="sync_code">รหัสจากอีกเครื่อง</label><input id="sync_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby="sync_err"><span class="err" id="sync_err" role="alert">' + esc(err || '') + '</span></div><div class="formbar sub"><button class="btn-ghost" data-act="syncenter">เชื่อมด้วยรหัสนี้</button></div>';
+  const st = type ? null : syncGet(), top = t => '<div class="modal-h" id="syncbox"><h2 id="mt">' + t + '</h2><button class="btn-ghost sm" data-act="close">' + tr('ปิด', 'Close') + '</button></div>';
+  const enter = '<div class="field sub"><label for="sync_code">' + tr('รหัสจากอีกเครื่อง', 'Code from the other device') + '</label><input id="sync_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby="sync_err"><span class="err" id="sync_err" role="alert">' + esc(err || '') + '</span></div><div class="formbar sub"><button class="btn-ghost" data-act="syncenter">' + tr('เชื่อมด้วยรหัสนี้', 'Link with this code') + '</button></div>';
   if (!st) {
-    openModal(top('ใช้ข้อมูลเดียวกันทุกเครื่อง') +
-      (syncGet() ? '' : '<h3>เริ่มจากเครื่องนี้</h3><p>เว็บจะสร้างรหัสส่วนตัวและ QR ให้ แล้วใช้อีกเครื่องสแกน เริ่มจากเครื่องไหนก่อนก็ได้ โปรไฟล์ของทั้งสองเครื่องจะรวมกัน</p><div class="formbar sub"><button class="btn" data-act="syncon">เปิดซิงก์</button></div>') +
-      '<h3 class="sub">อีกเครื่องเปิดซิงก์แล้ว</h3><p>ใช้กล้องของเครื่องนี้สแกน QR บนจอของอีกเครื่อง</p><div class="formbar sub"><button class="btn yellow" data-act="syncscan">เปิดกล้องสแกน QR</button></div>' + enter +
-      '<p class="hint sub">เมื่อเปิดซิงก์ โปรไฟล์ แผน เมนู และประวัติจะเก็บบนเซิร์ฟเวอร์ของเว็บนี้แบบเข้ารหัส เปิดอ่านได้เฉพาะเครื่องที่มีรหัส ลบออกได้ทุกเมื่อ และลบให้เองถ้าไม่มีใครเปิดใช้ 1 ปี</p>', () => { if (S.view === 'pick') render(); });
+    openModal(top(tr('ใช้ข้อมูลเดียวกันทุกเครื่อง', 'Use the same data on every device')) +
+      (syncGet() ? '' : '<h3>' + tr('เริ่มจากเครื่องนี้', 'Start on this device') + '</h3><p>' + tr('เว็บจะสร้างรหัสส่วนตัวและ QR ให้ แล้วใช้อีกเครื่องสแกน เริ่มจากเครื่องไหนก่อนก็ได้ โปรไฟล์ของทั้งสองเครื่องจะรวมกัน', 'The site makes a private code and a QR for you to scan with the other device. You can start on either one. Profiles from both devices are combined.') + '</p><div class="formbar sub"><button class="btn" data-act="syncon">' + tr('เปิดซิงก์', 'Turn on sync') + '</button></div>') +
+      '<h3 class="sub">' + tr('อีกเครื่องเปิดซิงก์แล้ว', 'Sync is already on for the other device') + '</h3><p>' + tr('ใช้กล้องของเครื่องนี้สแกน QR บนจอของอีกเครื่อง', 'Use this device\'s camera to scan the QR on the other screen.') + '</p><div class="formbar sub"><button class="btn yellow" data-act="syncscan">' + tr('เปิดกล้องสแกน QR', 'Open camera to scan QR') + '</button></div>' + enter +
+      '<p class="hint sub">' + tr('เมื่อเปิดซิงก์ โปรไฟล์ แผน เมนู และประวัติจะเก็บบนเซิร์ฟเวอร์ของเว็บนี้แบบเข้ารหัส เปิดอ่านได้เฉพาะเครื่องที่มีรหัส ลบออกได้ทุกเมื่อ และลบให้เองถ้าไม่มีใครเปิดใช้ 1 ปี', 'When sync is on, your profiles, plans, menus and history are kept encrypted on this site\'s server. Only devices with the code can read them. You can delete them at any time, and they are deleted automatically if nobody opens them for 1 year.') + '</p>', () => { if (S.view === 'pick') render(); });
     if (err || type) $('#sync_code').focus();
     return;
   }
   Sync.fast = Date.now() + 10 * 60000;
-  openModal(top('ซิงก์ทุกเครื่องเปิดอยู่') + '<p class="linkst waiting" id="syncline" role="status">' + SYNC_LONG.busy + '</p>' +
-    '<div class="qrrow"><div class="qr">' + qrSvg(syncLink(st.code)) + '</div><div><h3>เพิ่มอีกเครื่อง</h3><ol><li>เปิดเว็บนี้ในอีกเครื่อง ด้วยเบราว์เซอร์ที่มีโปรไฟล์อยู่</li><li>กด "เชื่อมเครื่อง" แล้ว "เปิดกล้องสแกน QR"</li><li>ส่องมาที่ QR นี้ แล้วกด "เชื่อมเครื่องนี้"</li></ol><p class="muted">ถ้าใช้กล้องไม่ได้ ใส่รหัสด้านล่างแทน</p></div></div>' +
-    '<div class="copyrow"><code id="sync_show">' + syncShow(st.code) + '</code><button class="btn-ghost" data-act="synccopy">คัดลอกรหัส</button></div>' +
-    '<div class="callout"><b>เก็บรหัสนี้ไว้ และอย่าส่งให้คนอื่น</b> ใครมีรหัสจะเห็นและแก้ข้อมูลได้ ถ้าทุกเครื่องถูกล้างข้อมูลและไม่มีรหัส จะกู้คืนไม่ได้</div>' +
-    '<details class="sub"><summary>เปิดซิงก์ไว้ทั้งสองเครื่อง แต่ข้อมูลไม่ตรงกัน</summary><p>แต่ละเครื่องอาจใช้คนละรหัส ใช้เครื่องนี้สแกน QR ของอีกเครื่อง โปรไฟล์ในเครื่องนี้จะไปรวมกัน</p><div class="formbar sub"><button class="btn-ghost" data-act="syncscan">เปิดกล้องสแกน QR</button></div></details>' +
-    '<details class="sub"><summary>หยุดซิงก์หรือลบข้อมูลบนเซิร์ฟเวอร์</summary><div class="formbar sub"><button class="btn-ghost" data-act="syncoff">หยุดซิงก์เครื่องนี้</button><button class="btn-ghost danger" data-act="syncwipe">ลบข้อมูลออกจากเซิร์ฟเวอร์</button></div></details>');
+  openModal(top(tr('ซิงก์ทุกเครื่องเปิดอยู่', 'Sync is on for all devices')) + '<p class="linkst waiting" id="syncline" role="status">' + SYNC_LONG.busy + '</p>' +
+    '<div class="qrrow"><div class="qr">' + qrSvg(syncLink(st.code)) + '</div><div><h3>' + tr('เพิ่มอีกเครื่อง', 'Add another device') + '</h3><ol><li>' + tr('เปิดเว็บนี้ในอีกเครื่อง ด้วยเบราว์เซอร์ที่มีโปรไฟล์อยู่', 'Open this site on the other device, in the browser that has your profile') + '</li><li>' + tr('กด "เชื่อมเครื่อง" แล้ว "เปิดกล้องสแกน QR"', 'Press “Link devices”, then “Open camera to scan QR”') + '</li><li>' + tr('ส่องมาที่ QR นี้ แล้วกด "เชื่อมเครื่องนี้"', 'Point it at this QR, then press “Link this device”') + '</li></ol><p class="muted">' + tr('ถ้าใช้กล้องไม่ได้ ใส่รหัสด้านล่างแทน', 'If you cannot use the camera, enter the code below instead.') + '</p></div></div>' +
+    '<div class="copyrow"><code id="sync_show">' + syncShow(st.code) + '</code><button class="btn-ghost" data-act="synccopy">' + tr('คัดลอกรหัส', 'Copy code') + '</button></div>' +
+    '<div class="callout"><b>' + tr('เก็บรหัสนี้ไว้ และอย่าส่งให้คนอื่น', 'Keep this code, and do not share it') + '</b>' + tr(' ใครมีรหัสจะเห็นและแก้ข้อมูลได้ ถ้าทุกเครื่องถูกล้างข้อมูลและไม่มีรหัส จะกู้คืนไม่ได้', ' Anyone with the code can see and change your data. If every device is cleared and you do not have the code, the data cannot be recovered.') + '</div>' +
+    '<details class="sub"><summary>' + tr('เปิดซิงก์ไว้ทั้งสองเครื่อง แต่ข้อมูลไม่ตรงกัน', 'Sync is on for both devices, but the data is different') + '</summary><p>' + tr('แต่ละเครื่องอาจใช้คนละรหัส ใช้เครื่องนี้สแกน QR ของอีกเครื่อง โปรไฟล์ในเครื่องนี้จะไปรวมกัน', 'Each device may be using a different code. Use this device to scan the other device\'s QR. The profiles on this device will be combined with it.') + '</p><div class="formbar sub"><button class="btn-ghost" data-act="syncscan">' + tr('เปิดกล้องสแกน QR', 'Open camera to scan QR') + '</button></div></details>' +
+    '<details class="sub"><summary>' + tr('หยุดซิงก์หรือลบข้อมูลบนเซิร์ฟเวอร์', 'Stop syncing or delete data from the server') + '</summary><div class="formbar sub"><button class="btn-ghost" data-act="syncoff">' + tr('หยุดซิงก์เครื่องนี้', 'Stop syncing this device') + '</button><button class="btn-ghost danger" data-act="syncwipe">' + tr('ลบข้อมูลออกจากเซิร์ฟเวอร์', 'Delete data from the server') + '</button></div></details>');
   syncLabel(Sync.state || 'busy'); syncNow();
 }
 /* ---------- scanning the other device's QR inside this page, so it stays in the browser that has the profiles ---------- */
@@ -261,8 +261,8 @@ function scanStop() { scanRun++; if (scanCam) scanCam.getTracks().forEach(t => t
 const loadJsQR = () => (window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/jsqr.js?v=1'; s.onload = ok; s.onerror = () => { s.remove(); no({ name: 'Load' }); }; document.head.appendChild(s); }));
 async function syncScan() {
   scanStop(); const run = scanRun;
-  openModal('<div class="modal-h"><h2 id="mt">สแกน QR ของอีกเครื่อง</h2><button class="btn-ghost sm" data-act="close">ปิด</button></div><div class="scan"><video id="scanv" playsinline muted autoplay aria-label="ภาพจากกล้อง"></video></div>' +
-    '<p class="linkst waiting" id="scanmsg" role="status">กำลังเปิดกล้อง ถ้าเบราว์เซอร์ถาม ให้กดอนุญาต</p><p class="hint sub">ภาพจากกล้องใช้อ่าน QR ในเครื่องนี้เท่านั้น ไม่ได้บันทึกหรือส่งออกไป</p><div class="formbar sub"><button class="btn-ghost" data-act="synctype">ใส่รหัสเองแทน</button></div>', scanStop);
+  openModal('<div class="modal-h"><h2 id="mt">' + tr('สแกน QR ของอีกเครื่อง', 'Scan the other device\'s QR') + '</h2><button class="btn-ghost sm" data-act="close">' + tr('ปิด', 'Close') + '</button></div><div class="scan"><video id="scanv" playsinline muted autoplay aria-label="' + tr('ภาพจากกล้อง', 'Camera view') + '"></video></div>' +
+    '<p class="linkst waiting" id="scanmsg" role="status">' + tr('กำลังเปิดกล้อง ถ้าเบราว์เซอร์ถาม ให้กดอนุญาต', 'Opening the camera. If your browser asks, allow it.') + '</p><p class="hint sub">' + tr('ภาพจากกล้องใช้อ่าน QR ในเครื่องนี้เท่านั้น ไม่ได้บันทึกหรือส่งออกไป', 'The camera is only used to read the QR on this device. Nothing is recorded or sent.') + '</p><div class="formbar sub"><button class="btn-ghost" data-act="synctype">' + tr('ใส่รหัสเองแทน', 'Enter the code instead') + '</button></div>', scanStop);
   const say = (t, bad) => { const m = $('#scanmsg'); if (m && run === scanRun) { m.textContent = t; m.className = 'linkst ' + (bad ? 'failed' : 'waiting'); } };
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'None' };
@@ -270,7 +270,7 @@ async function syncScan() {
     if (run !== scanRun) { cam.getTracks().forEach(t => t.stop()); return; }   // closed while the browser was asking
     scanCam = cam; const v = $('#scanv'); v.srcObject = cam; v.play().catch(() => { /* autoplay does it */ });
     await loadJsQR(); if (run !== scanRun) return;
-    say('ส่องให้เห็น QR บนจออีกเครื่องทั้งอัน');
+    say(tr('ส่องให้เห็น QR บนจออีกเครื่องทั้งอัน', 'Point the camera so the whole QR on the other screen is visible'));
     const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
     const look = () => {
       if (run !== scanRun) return;
@@ -281,7 +281,7 @@ async function syncScan() {
         if (q && q.data) {
           const c = /#sync=/i.test(q.data) ? syncCode(q.data) : '';
           if (syncOk(c)) { scanStop(); syncAsk(c); return; }
-          say('QR นี้ไม่ใช่ของเว็บนี้ ให้ส่อง QR ในหน้า "เชื่อมเครื่อง" ของอีกเครื่อง', true);
+          say(tr('QR นี้ไม่ใช่ของเว็บนี้ ให้ส่อง QR ในหน้า "เชื่อมเครื่อง" ของอีกเครื่อง', 'This QR is not from this site. Scan the QR on the “Link devices” page of the other device.'), true);
         }
       }
       setTimeout(look, 150);
@@ -289,7 +289,7 @@ async function syncScan() {
     look();
   } catch (e) {
     const n = e && e.name; if (run !== scanRun) return;
-    say(n === 'NotAllowedError' ? 'เบราว์เซอร์ไม่ได้รับอนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือใส่รหัสเอง' : n === 'NotFoundError' ? 'ไม่พบกล้องในเครื่องนี้ ใส่รหัสเองแทน' : n === 'NotReadableError' ? 'กล้องถูกแอปอื่นใช้อยู่ ปิดแอปนั้นแล้วลองใหม่ หรือใส่รหัสเอง' : n === 'Load' ? 'โหลดตัวอ่าน QR ไม่ได้ ตรวจอินเทอร์เน็ต หรือใส่รหัสเอง' : 'เบราว์เซอร์นี้เปิดกล้องไม่ได้ ใส่รหัสเองแทน', true);
+    say(n === 'NotAllowedError' ? tr('เบราว์เซอร์ไม่ได้รับอนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือใส่รหัสเอง', 'The browser is not allowed to use the camera. Allow the camera for this site in your browser settings, or enter the code yourself.') : n === 'NotFoundError' ? tr('ไม่พบกล้องในเครื่องนี้ ใส่รหัสเองแทน', 'No camera was found on this device. Enter the code instead.') : n === 'NotReadableError' ? tr('กล้องถูกแอปอื่นใช้อยู่ ปิดแอปนั้นแล้วลองใหม่ หรือใส่รหัสเอง', 'Another app is using the camera. Close it and try again, or enter the code yourself.') : n === 'Load' ? tr('โหลดตัวอ่าน QR ไม่ได้ ตรวจอินเทอร์เน็ต หรือใส่รหัสเอง', 'The QR reader could not load. Check your internet, or enter the code yourself.') : tr('เบราว์เซอร์นี้เปิดกล้องไม่ได้ ใส่รหัสเองแทน', 'This browser cannot open the camera. Enter the code instead.'), true);
     if (scanCam) { scanCam.getTracks().forEach(t => t.stop()); scanCam = null; }
   }
 }
@@ -299,29 +299,29 @@ function syncAsk(code) {
   if (st && st.code === code) { openPick(); syncModal(); return; }
   Sync.want = code;
   const ps = Store.profiles();
-  openModal('<div class="modal-h"><h2 id="mt">เชื่อมเครื่องนี้ใช่ไหม</h2></div><p>' + (ps.length ? 'โปรไฟล์ในเบราว์เซอร์นี้: <b>' + esc(ps.map(p => p.nick).join(', ')) + '</b> จะรวมกับอีกเครื่อง และเห็นได้ทุกเครื่องที่มีรหัสเดียวกัน' : 'ยังไม่มีโปรไฟล์ในเบราว์เซอร์นี้ เชื่อมแล้วจะได้โปรไฟล์จากอีกเครื่อง ถ้าเคยสร้างโปรไฟล์ในมือถือเครื่องนี้ แปลว่าสร้างไว้ในเบราว์เซอร์อื่น') + '</p>' +
-    (st ? '<div class="callout sub">เบราว์เซอร์นี้ซิงก์กับรหัสอื่นอยู่ ถ้าเชื่อม จะเปลี่ยนมาใช้รหัสใหม่แทน</div>' : '') +
-    '<div class="callout red sub">เชื่อมเฉพาะรหัสที่มาจากเครื่องของคุณเอง เจ้าของรหัสจะเห็นข้อมูลร่างกายและสุขภาพในโปรไฟล์</div>' +
-    '<div class="formbar sub"><button class="btn" data-act="syncyes">เชื่อมเครื่องนี้</button><button class="btn-ghost" data-act="close">ยกเลิก</button></div>');
+  openModal('<div class="modal-h"><h2 id="mt">' + tr('เชื่อมเครื่องนี้ใช่ไหม', 'Link this device?') + '</h2></div><p>' + (ps.length ? tr('โปรไฟล์ในเบราว์เซอร์นี้: ', 'Profiles in this browser: ') + '<b>' + esc(ps.map(p => p.nick).join(', ')) + '</b>' + tr(' จะรวมกับอีกเครื่อง และเห็นได้ทุกเครื่องที่มีรหัสเดียวกัน', ' will be combined with the other device and visible on every device with the same code.') : tr('ยังไม่มีโปรไฟล์ในเบราว์เซอร์นี้ เชื่อมแล้วจะได้โปรไฟล์จากอีกเครื่อง ถ้าเคยสร้างโปรไฟล์ในมือถือเครื่องนี้ แปลว่าสร้างไว้ในเบราว์เซอร์อื่น', 'There are no profiles in this browser yet. After linking, you will get the profiles from the other device. If you already made a profile on this phone, it is in a different browser.')) + '</p>' +
+    (st ? '<div class="callout sub">' + tr('เบราว์เซอร์นี้ซิงก์กับรหัสอื่นอยู่ ถ้าเชื่อม จะเปลี่ยนมาใช้รหัสใหม่แทน', 'This browser already syncs with another code. If you link, it will switch to the new code.') + '</div>' : '') +
+    '<div class="callout red sub">' + tr('เชื่อมเฉพาะรหัสที่มาจากเครื่องของคุณเอง เจ้าของรหัสจะเห็นข้อมูลร่างกายและสุขภาพในโปรไฟล์', 'Only link codes that come from your own device. The owner of the code will see the body and health data in your profiles.') + '</div>' +
+    '<div class="formbar sub"><button class="btn" data-act="syncyes">' + tr('เชื่อมเครื่องนี้', 'Link this device') + '</button><button class="btn-ghost" data-act="close">' + tr('ยกเลิก', 'Cancel') + '</button></div>');
 }
 async function syncJoin(code, create) {
   const K = await syncKeys(code);
-  let r; try { r = create ? await syncCall(K, 'PUT', { create: true, items: [] }) : await syncCall(K, 'GET', null, 999999999); } catch (e) { return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'; }
-  if (r.status === 404) return 'ไม่พบรหัสนี้ ตรวจว่าพิมพ์ครบ 20 ตัว และอีกเครื่องยังเปิดซิงก์อยู่';
-  if (!r.ok) return 'เซิร์ฟเวอร์ไม่ว่าง รอ 1 นาทีแล้วลองอีกครั้ง';
+  let r; try { r = create ? await syncCall(K, 'PUT', { create: true, items: [] }) : await syncCall(K, 'GET', null, 999999999); } catch (e) { return tr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 'Cannot reach the server. Check your internet and try again.'); }
+  if (r.status === 404) return tr('ไม่พบรหัสนี้ ตรวจว่าพิมพ์ครบ 20 ตัว และอีกเครื่องยังเปิดซิงก์อยู่', 'This code was not found. Check that you typed all 20 characters and that sync is still on for the other device.');
+  if (!r.ok) return tr('เซิร์ฟเวอร์ไม่ว่าง รอ 1 นาทีแล้วลองอีกครั้ง', 'The server is busy. Wait 1 minute and try again.');
   if (Sync.running) await Sync.running;
   syncForget();
-  try { syncSet({ code: code, seq: 0, del: [] }); } catch (e) { return 'เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ พื้นที่เต็มหรือปิดการเก็บข้อมูลอยู่'; }
+  try { syncSet({ code: code, seq: 0, del: [] }); } catch (e) { return tr('เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ พื้นที่เต็มหรือปิดการเก็บข้อมูลอยู่', 'This browser cannot store data. Storage is full or turned off.'); }
   return '';
 }
 async function syncAct(a, b) {
   if (a === '') { syncModal(); return; }
   if (a === 'scan') { syncScan(); return; }
   if (a === 'type') { scanStop(); syncModal('', true); return; }
-  if (a === 'copy') { copySmall($('#sync_show'), 'คัดลอกรหัสแล้ว'); return; }
+  if (a === 'copy') { copySmall($('#sync_show'), tr('คัดลอกรหัสแล้ว', 'Code copied')); return; }
   if (a === 'enter') {
     const c = syncCode($('#sync_code').value);
-    if (!syncOk(c)) { $('#sync_err').textContent = 'รหัสมี 20 ตัว ไม่มีเลข 0 กับ 1 และตัวอักษร O กับ I'; $('#sync_code').focus(); return; }
+    if (!syncOk(c)) { $('#sync_err').textContent = tr('รหัสมี 20 ตัว ไม่มีเลข 0 กับ 1 และตัวอักษร O กับ I', 'The code has 20 characters, with no 0 or 1 and no letters O or I'); $('#sync_code').focus(); return; }
     syncAsk(c); return;
   }
   if (a === 'on') {
@@ -334,21 +334,21 @@ async function syncAct(a, b) {
     b.disabled = true; const e = await syncJoin(Sync.want, false);
     if (e) { closeModal(); syncModal(e); return; }
     closeModal(); openPick();
-    const r = await syncNow(); if (r === 'ok') toast('เชื่อมเครื่องแล้ว'); return;
+    const r = await syncNow(); if (r === 'ok') toast(tr('เชื่อมเครื่องแล้ว', 'Device linked')); return;
   }
-  if (a === 'off') { confirmBox('หยุดซิงก์เครื่องนี้', 'ข้อมูลในเครื่องนี้ยังอยู่ครบ แต่จะไม่อัปเดตตามเครื่องอื่นอีก ข้อมูลบนเซิร์ฟเวอร์ยังอยู่ จดรหัสไว้ถ้าจะเชื่อมใหม่', 'หยุดซิงก์', () => { syncForget(); render(); toast('หยุดซิงก์เครื่องนี้แล้ว'); }); return; }
-  if (a === 'wipe') confirmBox('ลบข้อมูลออกจากเซิร์ฟเวอร์', 'สำเนาบนเซิร์ฟเวอร์จะถูกลบถาวร กู้คืนไม่ได้ และทุกเครื่องจะหยุดซิงก์ ข้อมูลที่อยู่ในแต่ละเครื่องแล้วยังอยู่', 'ลบออกจากเซิร์ฟเวอร์', async () => {
+  if (a === 'off') { confirmBox(tr('หยุดซิงก์เครื่องนี้', 'Stop syncing this device'), tr('ข้อมูลในเครื่องนี้ยังอยู่ครบ แต่จะไม่อัปเดตตามเครื่องอื่นอีก ข้อมูลบนเซิร์ฟเวอร์ยังอยู่ จดรหัสไว้ถ้าจะเชื่อมใหม่', 'The data on this device stays, but it will no longer update with your other devices. The data on the server also stays. Write down the code if you want to link again.'), tr('หยุดซิงก์', 'Stop syncing'), () => { syncForget(); render(); toast(tr('หยุดซิงก์เครื่องนี้แล้ว', 'This device has stopped syncing')); }); return; }
+  if (a === 'wipe') confirmBox(tr('ลบข้อมูลออกจากเซิร์ฟเวอร์', 'Delete data from the server'), tr('สำเนาบนเซิร์ฟเวอร์จะถูกลบถาวร กู้คืนไม่ได้ และทุกเครื่องจะหยุดซิงก์ ข้อมูลที่อยู่ในแต่ละเครื่องแล้วยังอยู่', 'The copy on the server will be permanently deleted and cannot be recovered, and every device will stop syncing. Data already on each device stays.'), tr('ลบออกจากเซิร์ฟเวอร์', 'Delete from the server'), async () => {
     const st = syncGet(); if (!st) return;
     let ok = false; try { const r = await syncCall(await syncKeys(st.code), 'DELETE'); ok = r.ok || r.status === 404; } catch (e) { /* no network */ }
-    if (!ok) { toast('ลบไม่สำเร็จ ข้อมูลยังอยู่บนเซิร์ฟเวอร์ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 7000); return; }
-    syncForget(); render(); toast('ลบออกจากเซิร์ฟเวอร์แล้ว ข้อมูลในเครื่องนี้ยังอยู่', 6000);
+    if (!ok) { toast(tr('ลบไม่สำเร็จ ข้อมูลยังอยู่บนเซิร์ฟเวอร์ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 'Could not delete. The data is still on the server. Check your internet and try again.'), 7000); return; }
+    syncForget(); render(); toast(tr('ลบออกจากเซิร์ฟเวอร์แล้ว ข้อมูลในเครื่องนี้ยังอยู่', 'Deleted from the server. The data on this device is still here.'), 6000);
   }, true);
 }
 function syncHash() {
   const m = /^#sync=(.+)$/i.exec(location.hash); if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);   // the code does not stay in the address
   const c = syncCode(m[1]); if (!syncCan()) return;
-  if (syncOk(c)) syncAsk(c); else toast('ลิงก์เชื่อมเครื่องไม่ครบ สแกนอีกครั้งหรือใส่รหัสเอง', 6000);
+  if (syncOk(c)) syncAsk(c); else toast(tr('ลิงก์เชื่อมเครื่องไม่ครบ สแกนอีกครั้งหรือใส่รหัสเอง', 'The link is incomplete. Scan again or enter the code yourself.'), 6000);
 }
 function startSync() {
   if (!syncCan()) return;
@@ -404,5 +404,5 @@ function qrMatrix(text) {
 function qrSvg(text) {
   const M = qrMatrix(text); if (!M) return '';
   const n = M.length + 8; let d = ''; M.forEach((row, r) => row.forEach((x, c) => { if (x) d += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z'; }));
-  return '<svg viewBox="0 0 ' + n + ' ' + n + '" role="img" aria-label="QR สำหรับเชื่อมอีกเครื่อง" shape-rendering="crispEdges"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#091322"/></svg>';
+  return '<svg viewBox="0 0 ' + n + ' ' + n + '" role="img" aria-label="' + tr('QR สำหรับเชื่อมอีกเครื่อง', 'QR for linking another device') + '" shape-rendering="crispEdges"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#091322"/></svg>';
 }
