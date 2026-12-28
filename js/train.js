@@ -209,7 +209,7 @@ function menuCard(P, M) {
     '<details class="sub"' + (S.menuFail ? ' open' : '') + '><summary>อาหารที่ให้โปรตีน</summary><table class="table"><tbody>' + PROTEIN.map(x => '<tr><td>' + x[0] + '</td><td class="r">ประมาณ ' + x[1] + ' ก.</td></tr>').join('') + '</tbody></table></details></section>';
 }
 function cleanMenu(raw) {
-  const meals = (raw && Array.isArray(raw.meals) ? raw.meals : []).slice(0, 6).map(x => ({ name: String((x && x.name) || '').slice(0, 30), food: String((x && x.food) || '').slice(0, 160), protein: Math.round(+(x && x.protein)), kcal: Math.round(+(x && x.kcal)) }))
+  const meals = (raw && Array.isArray(raw.meals) ? raw.meals : []).slice(0, 6).map(x => ({ name: String((x && x.name) || '').slice(0, 30), food: String((x && x.food) || '').slice(0, 320), protein: Math.round(+(x && x.protein)), kcal: Math.round(+(x && x.kcal)) }))
     .filter(x => x.name && x.food && x.protein >= 0 && x.protein <= 120 && x.kcal > 0 && x.kcal <= 2500);
   if (meals.length < 2) throw new Error('bad_menu');
   return { at: Date.now(), meals: meals };

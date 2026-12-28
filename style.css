@@ -685,3 +685,4 @@ details.more { border-bottom: 0; margin-top: 8px; } details.more summary { font-
 .ask > li::before { content: counter(q); position: absolute; left: 18px; top: 16px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: #fff; font: 600 17px/1 var(--f-display); }
 .ask h2 { font-size: 19px; line-height: 32px; } .ask a.btn { text-decoration: none; display: inline-flex; align-items: center; } .ask textarea { width: 100%; font-size: 16px; }
 @media (max-width: 560px) { .ask > li { padding: 16px; } .ask > li::before { left: 16px; } .ask h2 { padding-left: 42px; } .ask .btn, .ask .btn-ghost { width: 100%; justify-content: center; text-align: center; } }
+.daybtn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -144,7 +144,16 @@ function readDraft() {
     return { draft: out, step: clamp(+d.step || 0, 0, 5), maxStep: clamp(+d.maxStep || 0, 0, 5) };
   } catch (e) { return null; }
 }
+// said while answering, not after the plan is made
+function goalHint() {
+  const w = $('#goalwarn'), D = S.draft; if (!w || !D) return;
+  const now = num(D.weight), to = num(D.targetWeight), adj = (GOALS[D.goal] || {}).adj || 0;
+  const bad = now && to && ((to < now && adj > 0) || (to > now && adj < 0));
+  w.className = bad ? 'callout sub' : '';
+  w.textContent = bad ? 'เลือกเป้าหมาย "' + GOALS[D.goal].t + '" แต่น้ำหนักเป้าหมาย' + (to < now ? 'น้อยกว่า' : 'มากกว่า') + 'น้ำหนักตอนนี้ (' + now + ' กก.) ตรวจอีกครั้ง หรือเว้นน้ำหนักเป้าหมายว่างไว้' : '';
+}
 function showStep(i, focus) {
+  goalHint();
   S.step = clamp(i, 0, STEPS.length - 1); S.maxStep = Math.max(S.maxStep, S.step);
   $$('#pf > fieldset').forEach((f, n) => { f.hidden = n !== S.step; });
   $$('.fstep').forEach((b, n) => { b.disabled = !S.editPid && n > S.maxStep; if (n === S.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.classList.toggle('ok', n < S.step); });
@@ -196,7 +205,7 @@ function viewForm() {
     '<div class="sub field"><span class="lbl">แนวการฝึก</span>' + chips('style', STYLES, D.style, 'แนวการฝึก') + '<span class="hint">เน้นเวท: ทุกวันฝึกใช้ท่าเวทเป็นหลัก วันอื่นพักหรือเดินเบาๆ</span></div>' +
     '<div class="grid3 sub">' + fld('targetWeight', 'น้ำหนักเป้าหมาย (กก.)', numIn('targetWeight', 'ไม่บังคับ', 30, 250, 0.1), 'ใส่แล้วระบบจะวาดเส้นทางและคาดการณ์วันถึงเป้า') +
     fld('targetBf', '% ไขมันเป้าหมาย', numIn('targetBf', 'ไม่บังคับ', 4, 50, 0.1)) +
-    fld('weeks', 'ระยะเวลา', '<select id="f_weeks" data-k="weeks">' + Object.keys(weeks).map(k => '<option value="' + k + '"' + (String(D.weeks) === k ? ' selected' : '') + '>' + weeks[k] + '</option>').join('') + '</select>', 'ระยะยาวได้ ระบบแบ่งเป็นบล็อกละ 4 สัปดาห์') + '</div>' +
+    fld('weeks', 'ระยะเวลา', '<select id="f_weeks" data-k="weeks">' + Object.keys(weeks).map(k => '<option value="' + k + '"' + (String(D.weeks) === k ? ' selected' : '') + '>' + weeks[k] + '</option>').join('') + '</select>', 'ระยะยาวได้ ระบบแบ่งเป็นบล็อกละ 4 สัปดาห์') + '</div><div id="goalwarn" role="status"></div>' +
     '<div class="sub field"><span class="lbl">อยากเน้นส่วนไหนเป็นพิเศษ</span>' + multi('focus', FOCUS, D.focus) + '</div></fieldset>' +
 
     '<fieldset><legend><span class="n">4</span>เวลาและประสบการณ์</legend>' +
@@ -290,7 +299,7 @@ function tabPlan(P, M, J) {
   const wk = addDays(weekStart(new Date()), S.wk * 7);
   const pills = plan.days.map((d, i) => {
     const date = addDays(wk, i), done = sess[date] && sess[date].finished, part = !done && doneIds(sess[date]).length, tl = typeLabel(d.type);
-    return '<button class="daybtn' + (date === isoDate() ? ' today' : '') + (done ? ' done' : part ? ' part' : '') + '" data-act="day" data-i="' + i + '" aria-pressed="' + (S.day === i) + '"><b>' + DS[i] + '</b><small>' + esc(d.type === 'strength' || d.type === 'cardio' ? (d.title || tl[0]).slice(0, 14) : 'พัก') + '</small></button>';
+    return '<button class="daybtn' + (date === isoDate() ? ' today' : '') + (done ? ' done' : part ? ' part' : '') + '" data-act="day" data-i="' + i + '" aria-pressed="' + (S.day === i) + '"><b>' + DS[i] + '</b><small>' + esc(d.type === 'strength' || d.type === 'cardio' ? d.title || tl[0] : 'พัก') + '</small></button>';
   }).join('');
   const weekNav = low < 0 ? '<div class="weeknav"><button class="btn-ghost" data-act="week" data-d="-1"' + (S.wk <= low ? ' disabled' : '') + ' aria-label="สัปดาห์ก่อนหน้า">‹ ก่อนหน้า</button><b>' + (S.wk === 0 ? 'สัปดาห์นี้' : S.wk === -1 ? 'สัปดาห์ที่แล้ว' : (-S.wk) + ' สัปดาห์ก่อน') + '<small>' + fmtDate(wk) + ' - ' + fmtDate(addDays(wk, 6)) + '</small></b><button class="btn-ghost" data-act="week" data-d="1"' + (S.wk >= 0 ? ' disabled' : '') + ' aria-label="สัปดาห์ถัดไป">ถัดไป ›</button></div>' : '';
   const d = plan.days[S.day], tl = typeLabel(d.type), date = addDays(wk, S.day), cur = sess[date], future = date > isoDate();
@@ -435,7 +444,7 @@ function tabTrack(P, M, J) {
 
 /* ---------- info view ---------- */
 function tabInfo(P, M, J) {
-  const F = P.form, plan = P.plan;
+  const F = P.form, plan = P.plan, log = Store.weights(P.pid).filter(x => x.bf != null).pop();   // the newest measured % fat
   const kv = (a, b) => '<dt>' + a + '</dt><dd>' + b + '</dd>';
   const total = M.protein * 4 + M.carb * 4 + M.fat * 9 || 1;
   const pc = Math.round(M.protein * 4 / total * 100), fc = Math.round(M.fat * 9 / total * 100), cc = 100 - pc - fc;
@@ -448,7 +457,7 @@ function tabInfo(P, M, J) {
   return tl + warn + '<div class="cols"><div>' +
     '<section class="card"><h3>ค่าร่างกายที่ระบบคำนวณ</h3><dl class="kv">' +
     kv('ดัชนีมวลกาย (BMI)', M.bmi + ' <span class="pill ' + (M.bmiL[1] === 'g' ? 'r' : 'c') + '">' + M.bmiL[0] + '</span> <span class="hint">เกณฑ์ชาวเอเชีย</span>') +
-    kv('% ไขมัน', M.bf != null ? M.bf + '% <span class="pill ' + (M.bfL[1] === 'g' ? 'r' : 'c') + '">' + M.bfL[0] + '</span> <span class="hint">' + esc(M.bfSrc) + '</span>' : 'ยังไม่ทราบ (ประเมินได้ในหน้าแก้ข้อมูล)') +
+    kv('% ไขมัน', log ? log.bf + '% <span class="pill ' + (bfLabel(log.bf, F.sex === 'm')[1] === 'g' ? 'r' : 'c') + '">' + bfLabel(log.bf, F.sex === 'm')[0] + '</span> <span class="hint">บันทึกเมื่อ ' + fmtDate(log.d) + '</span>' : M.bf != null ? M.bf + '% <span class="pill ' + (M.bfL[1] === 'g' ? 'r' : 'c') + '">' + M.bfL[0] + '</span> <span class="hint">' + esc(M.bfSrc) + '</span>' : 'ยังไม่ทราบ (ประเมินได้ในหน้าแก้ข้อมูล)') +
     (M.lbm ? kv('มวลไร้ไขมัน', M.lbm + ' กก.') : '') + kv('พลังงานพื้นฐาน (BMR)', M.bmr.toLocaleString('th-TH') + ' กิโลแคลอรี') +
     kv('พลังงานที่ใช้จริงต่อวัน (TDEE)', M.tdee.toLocaleString('th-TH') + ' กิโลแคลอรี') + '</dl><p class="hint sub">ค่าทั้งหมดเป็นการประมาณ ปรับตามผลจริงจากน้ำหนักที่เปลี่ยนใน 3-4 สัปดาห์</p></section>' +
     '<section class="card"><h3>โภชนาการต่อวัน</h3><div class="num" style="font:600 28px var(--f-display)">' + M.kcal.toLocaleString('th-TH') + ' <small style="font-size:14px;font-weight:400" class="muted">กิโลแคลอรี</small></div>' +
@@ -700,7 +709,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 document.addEventListener('submit', e => { if (e.target.id === 'pf') { e.preventDefault(); submitForm(); } });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset && t.dataset.k && S.draft) { S.draft[t.dataset.k] = t.value; keepDraft(); }
+  if (t.dataset && t.dataset.k && S.draft) { S.draft[t.dataset.k] = t.value; keepDraft(); goalHint(); }
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset || {};
@@ -714,7 +723,7 @@ document.addEventListener('change', e => {
   if (d.k && S.draft) {
     S.draft[d.k] = t.value;
     if (d.k === 'sex') { const w = $('[data-f="hipwrap"]'); if (w) w.hidden = t.value !== 'f'; }
-    keepDraft(); return;
+    keepDraft(); goalHint(); return;
   }
   if (d.multi && S.draft) {
     const arr = S.draft[d.multi], i = arr.indexOf(t.value);

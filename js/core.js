@@ -416,7 +416,7 @@ function cleanPlan(raw, F, prevPlan) {
       const x = EXMAP[e.id];
       return cleanLoad({ id: e.id, kg: e.kg || null, unit: '', sets: clamp(Math.round(+e.sets) || prescribe(F, x).sets, 1, 6), reps: cleanReps(e.reps, F, x), rest: clamp(Math.round(+e.rest) || 60, 15, 300), note: String(e.note || '').slice(0, 90) }, F, x, before[e.id]);
     }).filter(Boolean);
-    const out = { title: String(d.title || '').slice(0, 40), focus: String(d.focus || '').slice(0, 70), type: type, minutes: clamp(Math.round(+d.minutes) || 0, 0, 120),
+    const out = { title: String(d.title || '').replace(/^\s*(?:วัน)?(?:จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s*[:：-]\s*/, '').slice(0, 40), focus: String(d.focus || '').slice(0, 70), type: type, minutes: clamp(Math.round(+d.minutes) || 0, 0, 120),
       warmup: strArr(d.warmup, 4), exercises: exs, cardio: String(d.cardio || '').slice(0, 140), cooldown: strArr(d.cooldown, 3), tip: String(d.tip || '').slice(0, 140) };
     if (type === 'strength' && exs.length < 2) {
       if (fb.days[i].type === 'strength') { days.push(fb.days[i]); continue; }
