@@ -368,7 +368,7 @@ details { border-bottom: 1px solid var(--line); padding: 4px 0; }
 details summary { font: 500 17px var(--f-display); color: var(--ink); padding: 12px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
 details summary::-webkit-details-marker { display: none; }
 details summary::after { content: '+'; font-size: 22px; color: var(--blue-ink); line-height: 1; }
-details[open] summary::after { content: '\2212'; }
+details[open] > summary::after { content: '\2212'; }
 details p { color: var(--muted); padding: 0 0 14px; max-width: 40em; }
 fieldset details summary { font: 500 15px var(--f-body); color: var(--blue-ink); }
 
@@ -687,8 +687,9 @@ details.more { border-bottom: 0; margin-top: 8px; } details.more summary { font-
 @media (max-width: 560px) { .ask > li { padding: 16px; } .ask > li::before { left: 16px; } .ask h2 { padding-left: 42px; } .ask .btn, .ask .btn-ghost { width: 100%; justify-content: center; text-align: center; } }
 .daybtn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* website: connector */
-.setup { margin: 10px 0; padding-left: 20px; } .setup li { margin: 8px 0; } .setup a { color: var(--blue-ink); }
+a.btn { text-decoration: none; } .setup { margin: 10px 0; padding-left: 20px; } .setup li { margin: 8px 0; } .setup a { color: var(--blue-ink); }
 .copyrow { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; } .copyrow > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; font-size: 15px; } .copyrow .btn-ghost { flex: none; }
 .linkst { margin: 10px 0 0; padding: 10px 14px; border-left: 4px solid var(--line); font-weight: 500; } .linkst.sending, .linkst.waiting { border-color: var(--yellow); } .linkst.read { border-color: var(--green); } .linkst.failed, .linkst.gone, .linkst.bad { border-color: var(--red); }
 #byhand .ask { margin: 8px 0 14px; }
 @media (max-width: 560px) { .copyrow { flex-direction: column; align-items: stretch; padding: 12px; } }
+.askone h2 { font-size: 21px; } .askone a.btn { display: inline-flex; align-items: center; } .why li { margin: 10px 0; } .why .copyrow { color: var(--ink); } @media (max-width: 560px) { .askone .btn, .askone .btn-ghost { width: 100%; justify-content: center; text-align: center; } }

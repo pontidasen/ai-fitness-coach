@@ -111,23 +111,32 @@ async function checkLink(A) {
   pollLink(A, Date.now() - L.at > 5 * 60000 ? 8000 : 3000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ask && S.ask.link && S.ask.link.at) pollLink(S.ask, 0); });
+// Claude's documented install link: opens its "Add custom connector" box already filled in; the user confirms there
+const linkAdd = () => 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=' + encodeURIComponent('AI Fitness Coach') + '&connectorUrl=' + encodeURIComponent(LINK_URL + '/mcp');
+const linkOpen = L => 'https://claude.ai/new?q=' + encodeURIComponent(linkMsg(L));
+const linkKnown = () => lsGet('fit_linked') === '1';   // this browser has had an answer through the connector
 function linkSetup() {
-  return '<p class="muted">ทำครั้งเดียว แนะนำให้ทำบนคอมพิวเตอร์ ตัวเชื่อมต่อผูกกับบัญชี Claude ของคุณ</p><ol class="setup">' +
-    '<li>คัดลอกที่อยู่นี้ไว้วางใน Claude (ไม่ต้องเปิดในเบราว์เซอร์)<div class="copyrow"><code id="link_addr">' + esc(LINK_URL) + '/mcp</code><button class="btn-ghost" data-act="askaddr">คัดลอกที่อยู่</button></div></li>' +
-    '<li><a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">เปิดหน้าตัวเชื่อมต่อของ Claude</a> แล้วกด Add จากนั้นเลือก Add custom connector</li>' +
-    '<li>วางที่อยู่ในช่อง URL ตั้งชื่อ AI Fitness Coach กด Continue แล้วกด Add ถ้ามีปุ่ม Connect ให้กดด้วย</li></ol>' +
-    '<p class="muted">บัญชีฟรีเพิ่มได้ 1 ตัว ถ้าเป็นบัญชีขององค์กร ผู้ดูแลต้องเพิ่มให้ก่อน ถ้า Claude ยังหาไม่เจอ ให้กดปุ่ม + ในช่องแชต เลือก Connectors แล้วเปิด AI Fitness Coach</p>';
+  return '<p class="muted">ทำครั้งเดียว Claude จะเปิดกล่องที่กรอกไว้ให้แล้ว กด Continue และ Add</p>' +
+    '<div class="formbar sub"><a class="btn" href="' + esc(linkAdd()) + '" target="_blank" rel="noopener noreferrer">เพิ่มใน Claude</a></div>';
+}
+function linkHelp(L) {
+  return '<details class="why"><summary>ติดปัญหา ดูวิธีแก้</summary><ul>' +
+    '<li>ช่องข้อความใน Claude ว่าง: คัดลอกข้อความนี้ไปวาง<div class="copyrow"><span id="link_msg">' + esc(linkMsg(L)) + '</span><button class="btn-ghost" data-act="askmsg">คัดลอกข้อความ</button></div></li>' +
+    '<li>Claude เตือนว่า Anthropic ไม่ได้ตรวจสอบตัวเชื่อมต่อ: ขึ้นกับทุกตัวที่เพิ่มเอง ตรวจว่าที่อยู่ตรงกับด้านล่างก่อนเพิ่ม</li>' +
+    '<li>ขึ้นว่า You already have a connector: เพิ่มไว้แล้ว กด Cancel แล้วไปขั้นต่อไป</li>' +
+    '<li>กล่องไม่ขึ้น: ใช้บัญชี Claude ส่วนตัว บัญชีบริษัทต้องให้ผู้ดูแลเพิ่มให้ก่อน และบัญชีฟรีเพิ่มได้ 1 ตัว</li>' +
+    '<li>Claude หาตัวเชื่อมต่อไม่เจอ: กดปุ่ม + ในช่องแชต เลือก Connectors แล้วเปิด AI Fitness Coach ถ้าไม่มีในรายการ <a href="' + esc(linkAdd()) + '" target="_blank" rel="noopener noreferrer">เพิ่มใน Claude</a></li>' +
+    '<li>เพิ่มเองด้วยที่อยู่นี้ ในหน้า Connectors ของ Claude กด Add แล้วเลือก Add custom connector<div class="copyrow"><code id="link_addr">' + esc(LINK_URL) + '/mcp</code><button class="btn-ghost" data-act="askaddr">คัดลอกที่อยู่</button></div></li></ul></details>';
 }
 function viewLink(A) {
-  const L = A.link, known = lsGet('fit_linked') === '1';
-  return '<ol class="ask">' + (known ? '' : '<li class="card"><h2>เพิ่มตัวเชื่อมต่อใน Claude</h2>' + linkSetup() + '</li>') +
-    '<li class="card"><h2>เปิด Claude แล้วกดส่งข้อความ</h2><p class="muted">ถ้าช่องข้อความใน Claude ว่าง ให้คัดลอกข้อความนี้ไปวาง ถ้า Claude ขออนุญาตใช้ตัวเชื่อมต่อ ให้กดอนุญาต</p>' +
-      '<div class="copyrow"><span id="link_msg">' + esc(linkMsg(L)) + '</span><button class="btn-ghost" data-act="askmsg">คัดลอกข้อความ</button></div>' +
-      '<div class="formbar sub"><a class="btn" data-act="asklink" href="https://claude.ai/new?q=' + encodeURIComponent(linkMsg(L)) + '" target="_blank" rel="noopener noreferrer">เปิด Claude</a>' +
-      '<button class="btn-ghost" id="link_retry" data-act="askretry"' + (L.state === 'failed' ? '' : ' hidden') + '>ลองส่งอีกครั้ง</button></div>' +
-      '<p class="muted sub">เมื่อกดปุ่ม คำตอบเรื่องร่างกาย เป้าหมาย และสุขภาพจะพักที่เซิร์ฟเวอร์ของเว็บนี้ให้ Claude มาอ่าน และลบเมื่อได้ผลแล้วหรือครบ 1 ชั่วโมง</p></li>' +
-    '<li class="card"><h2>กลับมาหน้านี้</h2><p class="muted">ผลจะขึ้นเอง ไม่ต้องคัดลอกคำตอบ</p><p class="linkst ' + L.state + '" id="link_state" role="status">' + LINK_TEXT[L.state] + '</p></li></ol>' +
-    (known ? '<details class="why"><summary>Claude หาตัวเชื่อมต่อไม่เจอ</summary>' + linkSetup() + '</details>' : '');
+  const L = A.link, known = linkKnown();
+  const send = '<p class="muted">ถ้า Claude ขออนุญาตใช้ตัวเชื่อมต่อ ให้กดอนุญาต แล้วกลับมาหน้านี้ ผลจะขึ้นเอง</p>' +
+    '<p class="linkst ' + L.state + '" id="link_state" role="status">' + LINK_TEXT[L.state] + '</p>' +
+    '<div class="formbar sub"><a class="btn" data-act="asklink" href="' + esc(linkOpen(L)) + '" target="_blank" rel="noopener noreferrer">เปิด Claude</a>' +
+    '<button class="btn-ghost" id="link_retry" data-act="askretry"' + (L.state === 'failed' ? '' : ' hidden') + '>ลองส่งอีกครั้ง</button></div>' +
+    '<p class="muted sub">คำตอบเรื่องร่างกาย เป้าหมาย และสุขภาพจะพักที่เซิร์ฟเวอร์ของเว็บนี้ให้ Claude มาอ่าน และลบเมื่อได้ผลแล้วหรือครบ 1 ชั่วโมง</p>';
+  return (known ? '<div class="card askone"><h2>กดส่งข้อความใน Claude</h2>' + send + '</div>' :
+    '<ol class="ask"><li class="card"><h2>เพิ่มตัวเชื่อมต่อใน Claude</h2>' + linkSetup() + '</li><li class="card"><h2>เปิด Claude แล้วกดส่งข้อความ</h2>' + send + '</li></ol>') + linkHelp(L);
 }
 
 /* ---------- asking Claude ---------- */
@@ -147,6 +156,8 @@ async function askClaude(prompt, opts, job, check) {
     keepAsk(A);
     S.view = 'ask'; render(); window.scrollTo(0, 0);
     if (A.link && A.link.at) pollLink(A, 0);
+    // later requests: the press that asked for the plan also sends it and opens Claude
+    else if (A.link && linkKnown() && navigator.userActivation && navigator.userActivation.isActive) { sendLink(A); window.open(linkOpen(A.link), '_blank', 'noopener'); }
   });
 }
 let askKept = null;   // the sent request that a reloaded page picks up again
@@ -165,7 +176,7 @@ function resumeAsk() {
 }
 function viewAsk() {
   const A = S.ask, canRead = !!(navigator.clipboard && navigator.clipboard.readText);
-  return (A.job.fresh ? flowBar(4) : '') + '<div class="page-h"><div><h1>' + esc(A.job.title) + '</h1><p>ใช้บัญชี Claude ของคุณเอง ทำตามขั้นตอนนี้</p></div></div>' +
+  return (A.job.fresh ? flowBar(4) : '') + '<div class="page-h"><div><h1>' + esc(A.job.title) + '</h1><p>ใช้บัญชี Claude ของคุณเอง' + (A.link ? '' : ' ทำตามขั้นตอนนี้') + '</p></div></div>' +
     (A.link ? viewLink(A) + '<details class="why" id="byhand"' + (A.text || A.manual ? ' open' : '') + '><summary>ไม่ใช้ตัวเชื่อมต่อ คัดลอกและวางเอง</summary>' : '') + '<ol class="ask">' +
     '<li class="card"><h2>คัดลอกคำสั่ง</h2><p class="muted">คำสั่งนี้รวมข้อมูลร่างกาย เป้าหมาย และสุขภาพที่คุณตอบไว้</p>' +
       '<div class="formbar sub"><button class="btn" data-act="askcopy">' + (A.copied ? 'คัดลอกแล้ว กดเพื่อคัดลอกอีกครั้ง' : 'คัดลอกคำสั่ง') + '</button></div>' +
