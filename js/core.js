@@ -57,7 +57,7 @@ function defaultDraft() {
   return {
     nick: '', sex: '', age: '', weight: '', height: '', bf: '', waist: '', neck: '', hip: '',
     lifestyle: 'sedentary', sleep: '7.5', stress: 'mid', goal: 'fatloss', targetWeight: '', targetBf: '', weeks: '12',
-    style: 'weights', focus: ['full'], exp: 'beginner', days: '3', minutes: '45', equip: [], dbSet: '', cond: [], notes: ''
+    style: 'weights', focus: ['full'], exp: 'beginner', days: '3', minutes: '45', equip: [], dbSet: '', cond: [], notes: '', avoid: ''
   };
 }
 
@@ -433,7 +433,16 @@ function cleanPlan(raw, F, prevPlan) {
   };
 }
 
-function buildPrompt(F, M, note, prev) {
+const MENU_FORM = '{"meals":[{"name":"มื้อเช้า","food":"รายการและปริมาณ","protein":30,"kcal":450}]}';
+const menuRules = (F, M, avoid) => [
+  'จัดเมนูอาหาร 1 วันสำหรับคนไทย วัตถุดิบหาง่ายในซูเปอร์มาร์เก็ตหรือร้านอาหารตามสั่ง',
+  'เป้าหมายรวมทั้งวัน: ' + M.kcal + ' กิโลแคลอรี (คลาดเคลื่อนไม่เกิน 10%) โปรตีน ' + M.protein + ' กรัม คาร์โบไฮเดรต ' + M.carb + ' กรัม ไขมัน ' + M.fat + ' กรัม แบ่ง 3 มื้อหลักและของว่าง 1 มื้อ',
+  'เป้าหมายของผู้ใช้: ' + GOALS[F.goal].t + (F.cond.length ? ' ข้อจำกัดด้านสุขภาพ: ' + F.cond.map(k => CONDS[k]).join(', ') : ''),
+  avoid ? 'อาหารที่แพ้หรือไม่กิน (ห้ามใช้รวมถึงส่วนผสมแฝง): ' + avoid : '',
+  'ระบุปริมาณแต่ละอย่างเป็นตัวเลขเดียว เช่น "ข้าวสวย 150 กรัม อกไก่ย่าง 120 กรัม" ห้ามให้เป็นช่วง'
+].filter(Boolean).join('\n');
+// menu: the text of menuRules(), when one request should bring back both the plan and a day of food
+function buildPrompt(F, M, note, prev, menu) {
   const avail = EX.filter(x => usable(F, x));
   const list = avail.map(x => { const q = prescribe(F, x); return x.id + ' = ' + x.th + ' [' + x.cat + ', ระดับ ' + x.level + '/3' + (x.hold ? ', ค้างหรือคาร์ดิโอ' : '') + ', ค่าอ้างอิงของคนนี้ ' + q.sets + ' เซ็ต ' + repsLabel(q.reps) + ' พัก ' + q.rest + ' วินาที' + (q.kg ? ' ' + loadLabel({ id: x.id, kg: q.kg, unit: q.unit }) : '') + ']'; }).join('\n');
   const N = clamp(Math.round((F.minutes - 10) / 9), 3, 8);
@@ -469,8 +478,9 @@ function buildPrompt(F, M, note, prev) {
     '4. ถ้ามีโรคหัวใจ ความดัน เบาหวาน ตั้งครรภ์ หรือผ่าตัด ให้ลดความหนักและใส่คำเตือนให้ปรึกษาแพทย์ใน safety; ถ้าปวดหลัง เข่า ไหล่ ให้เลี่ยงท่าที่กดดันบริเวณนั้น',
     '5. ข้อความทุกช่องสั้น กระชับ ไม่เกินหนึ่งบรรทัด ห้ามใส่ markdown ผู้ใช้บันทึกในแอปแค่ว่าทำท่านั้นแล้ว ห้ามแนะนำให้จดน้ำหนัก จำนวนครั้ง หรือเซ็ต',
     '',
+    menu ? '6. จัดเมนูอาหาร 1 วันใส่ในช่อง menu ด้วย\n' + menu : '',
     'ตอบเป็น JSON อย่างเดียว รูปแบบ:',
-    '{"summary":"เหตุผลที่ออกแบบแผนนี้ 2-3 ประโยค","dose":"เหตุผลของน้ำหนัก เซ็ต และครั้ง","split":"ชื่อโครงสร้าง","principles":["หลักการ 3 ข้อ"],"days":[{"title":"","focus":"","type":"strength","minutes":45,"warmup":["2-3 ข้อ"],"exercises":[{"id":"squat","sets":3,"reps":"10","kg":0,"rest":60,"note":"คำแนะนำสั้นๆ"}],"cardio":"","cooldown":["1-2 ข้อ"],"tip":""}],"nutrition_tips":["3-4 ข้อ"],"progression":"แนวทางที่จะปรับในบล็อก 4 สัปดาห์ถัดไป","safety":["ข้อควรระวัง"]}'
+    '{"summary":"เหตุผลที่ออกแบบแผนนี้ 2-3 ประโยค","dose":"เหตุผลของน้ำหนัก เซ็ต และครั้ง","split":"ชื่อโครงสร้าง","principles":["หลักการ 3 ข้อ"],"days":[{"title":"","focus":"","type":"strength","minutes":45,"warmup":["2-3 ข้อ"],"exercises":[{"id":"squat","sets":3,"reps":"10","kg":0,"rest":60,"note":"คำแนะนำสั้นๆ"}],"cardio":"","cooldown":["1-2 ข้อ"],"tip":""}],"nutrition_tips":["3-4 ข้อ"],"progression":"แนวทางที่จะปรับในบล็อก 4 สัปดาห์ถัดไป","safety":["ข้อควรระวัง"]' + (menu ? ',"menu":' + MENU_FORM : '') + '}'
   ].filter(x => x !== '').join('\n');
 }
 

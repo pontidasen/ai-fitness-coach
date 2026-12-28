@@ -219,8 +219,9 @@ function viewForm() {
 
     '<fieldset><legend><span class="n">6</span>สุขภาพและข้อจำกัด</legend>' + multi('cond', CONDS, D.cond) +
     (D.cond.indexOf('heart') >= 0 || D.cond.indexOf('pregnant') >= 0 || D.cond.indexOf('surgery') >= 0 ? '<div class="callout red sub" id="condwarn">ควรปรึกษาแพทย์ก่อนเริ่มโปรแกรมนี้ แผนที่ได้จะลดความหนักลงและเป็นเพียงข้อมูลทั่วไป</div>' : '<div id="condwarn"></div>') +
-    '<div class="sub field"><label for="f_notes">บาดเจ็บ ท่าที่เลี่ยง หรือสิ่งที่อยากบอกโค้ช</label><textarea id="f_notes" data-k="notes" maxlength="300" placeholder="เช่น เคยเอ็นไหล่อักเสบ, ไม่ชอบวิ่ง, ทำงานกะดึก">' + esc(D.notes) + '</textarea></div></fieldset>' +
-    '<div class="formbar formnav"><button type="button" class="btn-ghost" id="fback" data-act="fback">ย้อนกลับ</button><button type="button" class="btn' + (editing ? '-ghost' : '') + '" id="fnext" data-act="fnext">ถัดไป</button><button class="btn" id="fsend" type="submit">' + (editing ? 'สร้างแผนใหม่ด้วย Claude' : 'ให้ Claude สร้างแผน 7 วัน') + '</button><button type="button" class="btn-ghost" data-act="cancelform">' + (editing ? 'ยกเลิก' : 'ออก') + '</button><span class="hint" id="formerr" role="alert"></span></div>' +
+    '<div class="sub field"><label for="f_notes">บาดเจ็บ ท่าที่เลี่ยง หรือสิ่งที่อยากบอกโค้ช</label><textarea id="f_notes" data-k="notes" maxlength="300" placeholder="เช่น เคยเอ็นไหล่อักเสบ, ไม่ชอบวิ่ง, ทำงานกะดึก">' + esc(D.notes) + '</textarea></div>' +
+    '<div class="sub field"><label for="f_avoid">แพ้อาหารหรือไม่กินอะไร</label><input id="f_avoid" type="text" data-k="avoid" maxlength="120" placeholder="เช่น แพ้กุ้ง ไม่กินเนื้อวัว" value="' + esc(D.avoid || '') + '"><p class="hint">ใช้จัดเมนูตัวอย่างที่มาพร้อมแผน ถ้าไม่มีให้เว้นว่าง</p></div></fieldset>' +
+    '<div class="formbar formnav"><button type="button" class="btn-ghost" id="fback" data-act="fback">ย้อนกลับ</button><button type="button" class="btn' + (editing ? '-ghost' : '') + '" id="fnext" data-act="fnext">ถัดไป</button><button class="btn" id="fsend" type="submit">' + (editing ? 'สร้างแผนใหม่ด้วย Claude' : 'ให้ Claude สร้างแผนและเมนู') + '</button><button type="button" class="btn-ghost" data-act="cancelform">' + (editing ? 'ยกเลิก' : 'ออก') + '</button><span class="hint" id="formerr" role="alert"></span></div>' +
     '</form>';
 }
 
@@ -506,16 +507,23 @@ async function generate(F, pid, note, opts) {
   const old = pid ? Store.profile(pid) : null;
   const M = metrics(F);
   S.view = 'gen'; S.gen = { msg: 'กำลังส่งข้อมูลให้ Claude วิเคราะห์', pct: 8, fresh: !old }; render(); window.scrollTo(0, 0);
-  let plan, src = 'claude', why = '';
+  let plan, src = 'claude', why = '', menu = null;
+  const avoid = opts.avoid != null ? opts.avoid : (old && old.menuNote) || '';
+  // the same request brings a day of food, unless this is a small change to a plan that already has one
+  const withMenu = !(note && old && old.menu && old.menu.note === avoid);
   try {
     const J = old ? journey(old) : null;
     const prev = old && old.plan ? (old.plan.split || 'แผนเดิม') + ': ' + String(old.plan.summary || '').slice(0, 160) : '';
     const ctx = [prev, J && old.plan ? progressSummary(old, M, J) : ''].filter(Boolean).join(' | ');
-    plan = await askClaude(buildPrompt(F, M, note || (opts.review ? 'ทบทวนแผนตามผลจริงและออกแบบบล็อก 4 สัปดาห์ถัดไป' : ''), ctx), {
+    plan = await askClaude(buildPrompt(F, M, note || (opts.review ? 'ทบทวนแผนตามผลจริงและออกแบบบล็อก 4 สัปดาห์ถัดไป' : ''), ctx, withMenu ? menuRules(F, M, avoid) : ''), {
       modelTier: 'complex', cache: false,
       onText: o => setGen('Claude กำลังเขียนแผน (' + o.text.length + ' ตัวอักษร)', Math.min(92, 12 + o.text.length / 45))
-    }, { title: old ? 'ให้ Claude ปรับแผนของคุณ' : 'ให้ Claude วิเคราะห์และสร้างแผน', done: old ? 'ใช้แผนจากคำตอบนี้' : 'สร้างแผนจากคำตอบนี้', fresh: !old, again: { kind: 'plan', F: F, pid: pid || null, note: note || '', opts: opts } },
-    t => { const raw = parseJSONText(t); return cleanPlan(isWeb() ? checkPlan(raw) : raw, F, old ? old.plan : null); });
+    }, { title: old ? 'ให้ Claude ปรับแผนของคุณ' : 'ให้ Claude สร้างแผนและเมนู', done: old ? 'ใช้แผนจากคำตอบนี้' : 'สร้างแผนจากคำตอบนี้', fresh: !old, again: { kind: 'plan', F: F, pid: pid || null, note: note || '', opts: opts } },
+    t => {
+      const raw = parseJSONText(t);
+      try { menu = withMenu ? cleanMenu(raw.menu) : null; } catch (e) { menu = null; }   // the plan is still good without it
+      return cleanPlan(isWeb() ? checkPlan(raw) : raw, F, old ? old.plan : null);
+    });
   } catch (e) {
     if (e && e.code === 'cancelled') {   // website only: back to where the request was made
       if (S.draft && (!old || S.editPid)) S.view = 'form';
@@ -540,12 +548,14 @@ async function generate(F, pid, note, opts) {
   }
   if (opts.review && old) P.reviewedBlock = journey(old).block;
   if (opts.newRound && old) { P.round = (P.round || 1) + 1; P.createdAt = now; P.startWeight = F.weight; P.deadline = null; P.reviewedBlock = 0; }
-  P.nick = F.nick; P.form = F; P.plan = plan; P.planAt = now; P.planSource = src; P.updatedAt = now;
+  P.nick = F.nick; P.form = F; P.plan = plan; P.planAt = now; P.planSource = src; P.updatedAt = now; P.menuNote = avoid;
+  if (menu && src === 'claude') P.menu = Object.assign(menu, { note: avoid, goalKcal: M.kcal, goalProtein: M.protein });
   Store.save('prof_' + P.pid, P);
   if (!old) lsDel(draftKey());
   S.pid = P.pid; lsSet('fit_pid', P.pid); S.wk = 0; S.exIdx = 0;
   S.view = 'plan'; S.tab = opts.tab || 'plan'; S.day = todayIdx(); S.editPid = null; S.newRound = false;
   render(); window.scrollTo(0, 0);
+  if (src === 'claude' && withMenu) toast(menu ? 'ได้แผนและเมนูแล้ว ดูเมนูที่แท็บ "ร่างกายและอาหาร"' : 'ได้แผนแล้ว แต่เมนูมาไม่ครบ กด "ให้ AI จัดเมนู" ที่แท็บ "ร่างกายและอาหาร"', 6000);
   if (src === 'rule') toast('Claude ตอบไม่ได้ในตอนนี้ (' + why + ') จึงใช้แผนมาตรฐานจากระบบแทน ลองกด "ปรับแผน" อีกครั้งภายหลังได้', 7000);
 }
 
@@ -558,6 +568,7 @@ function startForm(editPid, newRound) {
     const f = clone(P.form), d = defaultDraft();
     Object.keys(d).forEach(k => { d[k] = f[k] == null ? d[k] : (Array.isArray(f[k]) ? f[k].slice() : String(f[k])); });
     if (!f.dbSet && f.dbKg) d.dbSet = '1-' + f.dbKg;   // profiles from before the list of weights
+    d.avoid = P.menuNote || '';
     S.draft = d;
   } else S.draft = defaultDraft();
   S.step = 0; S.maxStep = 0;
@@ -572,7 +583,7 @@ function submitForm() {
   if (!S.editPid && S.step < STEPS.length - 1) { nextStep(); return; }   // Enter in a field moves on
   if (showErrors()) return;
   const r = parseDraft(S.draft);
-  generate(r.F, S.editPid, '', { newRound: S.newRound });
+  generate(r.F, S.editPid, '', { newRound: S.newRound, avoid: (S.draft.avoid || '').trim().slice(0, 120) });
 }
 function nextStep() { if (!showErrors(S.step)) showStep(S.step + 1, true); }
 function estimateBF() {

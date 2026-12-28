@@ -117,7 +117,8 @@ const linkOpen = L => 'https://claude.ai/new?q=' + encodeURIComponent(linkMsg(L)
 const linkKnown = () => lsGet('fit_linked') === '1';   // this browser has had an answer through the connector
 function linkSetup() {
   return '<p class="muted">ทำครั้งเดียว Claude จะเปิดกล่องที่กรอกไว้ให้แล้ว กด Continue และ Add</p>' +
-    '<div class="formbar sub"><a class="btn" href="' + esc(linkAdd()) + '" target="_blank" rel="noopener noreferrer">เพิ่มใน Claude</a></div>';
+    '<div class="formbar sub"><a class="btn" href="' + esc(linkAdd()) + '" target="_blank" rel="noopener noreferrer">เพิ่มใน Claude</a></div>' +
+    '<p class="linkst waiting">ใช้บัญชี Claude ส่วนตัว ถ้ากดแล้วเห็นแค่รายการ Connectors ไม่มีกล่องขึ้น แปลว่ากำลังใช้บัญชีบริษัทอยู่ ให้สลับเป็นบัญชีส่วนตัวแล้วกดปุ่มนี้อีกครั้ง</p>';
 }
 function linkHelp(L) {
   return '<details class="why"><summary>ติดปัญหา ดูวิธีแก้</summary><ul>' +

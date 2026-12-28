@@ -220,12 +220,7 @@ async function makeMenu() {
   Store.save('prof_' + pid, Object.assign(clone(curP()), { menuNote: note }));
   S.menuBusy = true; S.menuFail = false; render();
   try {
-    const got = await askClaude(['จัดเมนูอาหาร 1 วันสำหรับคนไทย วัตถุดิบหาง่ายในซูเปอร์มาร์เก็ตหรือร้านอาหารตามสั่ง',
-      'เป้าหมายรวมทั้งวัน: ' + M.kcal + ' กิโลแคลอรี (คลาดเคลื่อนไม่เกิน 10%) โปรตีน ' + M.protein + ' กรัม คาร์โบไฮเดรต ' + M.carb + ' กรัม ไขมัน ' + M.fat + ' กรัม แบ่ง 3 มื้อหลักและของว่าง 1 มื้อ',
-      'เป้าหมายของผู้ใช้: ' + GOALS[F.goal].t + (F.cond.length ? ' ข้อจำกัดด้านสุขภาพ: ' + F.cond.map(k => CONDS[k]).join(', ') : ''),
-      note ? 'อาหารที่แพ้หรือไม่กิน (ห้ามใช้รวมถึงส่วนผสมแฝง): ' + note : '',
-      'ระบุปริมาณแต่ละอย่างเป็นตัวเลขเดียว เช่น "ข้าวสวย 150 กรัม อกไก่ย่าง 120 กรัม" ห้ามให้เป็นช่วง',
-      'ตอบเป็น JSON อย่างเดียว: {"meals":[{"name":"มื้อเช้า","food":"รายการและปริมาณ","protein":30,"kcal":450}]}'].filter(Boolean).join('\n'), { cache: false },
+    const got = await askClaude(menuRules(F, M, note) + '\nตอบเป็น JSON อย่างเดียว: ' + MENU_FORM, { cache: false },
       { title: 'ให้ Claude จัดเมนู 1 วัน', done: 'ใช้เมนูจากคำตอบนี้', again: { kind: 'menu', pid: pid } }, t => cleanMenu(parseJSONText(t)));
     const menu = Object.assign(got, { note: note, goalKcal: M.kcal, goalProtein: M.protein }), P = Store.profile(pid);
     if (P) Store.save('prof_' + pid, Object.assign(clone(P), { menu: menu, menuNote: note }));
