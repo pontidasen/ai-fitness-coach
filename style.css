@@ -693,3 +693,9 @@ a.btn { text-decoration: none; } .setup { margin: 10px 0; padding-left: 20px; } 
 #byhand .ask { margin: 8px 0 14px; }
 @media (max-width: 560px) { .copyrow { flex-direction: column; align-items: stretch; padding: 12px; } }
 .askone h2 { font-size: 21px; } .askone a.btn { display: inline-flex; align-items: center; } .why li { margin: 10px 0; } .why .copyrow { color: var(--ink); } @media (max-width: 560px) { .askone .btn, .askone .btn-ghost { width: 100%; justify-content: center; text-align: center; } }
+
+/* linking devices */
+.acctb { background: none; border: 0; padding: 0 6px; min-height: 44px; font: inherit; font-size: 13px; cursor: pointer; } .acctb:hover { color: var(--ink); }
+.synccard { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 16px; } .synccard > div { flex: 1 1 300px; } .synccard h3 { margin-bottom: 2px; }
+.qrrow { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 14px 0; } .qrrow > :last-child { flex: 1 1 240px; } .qrrow ol { margin: 6px 0; padding-left: 20px; } .qr { flex: none; width: 200px; } .qr svg { display: block; width: 100%; border-radius: 10px; }
+#sync_show { font-size: 17px; letter-spacing: .04em; } #sync_code { text-transform: uppercase; }

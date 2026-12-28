@@ -622,7 +622,8 @@ function journey(P) {
   J.block = Math.floor((week - 1) / 4) + 1;
   J.blockWeek = wk;
   J.phase = wk === 4 ? 'สัปดาห์เบา: ระบบลดเซ็ตลงครึ่งหนึ่งให้แล้วเพื่อฟื้นตัว' : wk === 1 ? 'สัปดาห์เริ่มบล็อก: ทำตามน้ำหนักและจำนวนในแผน' : 'สัปดาห์สร้าง: ทำตามน้ำหนักและจำนวนในแผนให้ครบทุกวันฝึก';
-  J.reviewDue = week > 1 && wk === 1 && !(P.reviewedBlock >= J.block);
+  J.reviewDue = J.block > 1 && !(P.reviewedBlock >= J.block);   // stays until it is done, even if the first week was missed
+  J.nextReview = addDays(startISO, J.block * 28);
   return J;
 }
 function weekAdherence(P, wkStart) {

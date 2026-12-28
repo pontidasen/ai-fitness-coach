@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    Public website mode (any host outside claude.ai).
-   - Data stays in this browser (localStorage), one entry per document.
+   - Data stays in this browser (localStorage), one entry per document; sync.js links several devices.
    - Claude is asked in the user's own account: through the connector (LINK_URL)
      or by hand, copying the request and the answer. No account details pass through here.
    Inside claude.ai the same calls go to the page's own `sample` capability.
@@ -26,8 +26,11 @@ const LocalDocs = {
     return out;
   },
   works() { try { localStorage.setItem('fit_test', '1'); localStorage.removeItem('fit_test'); return true; } catch (e) { return false; } },
-  set(id, data) { localStorage.setItem(this.pre + id, JSON.stringify(data)); },
-  remove(id) { localStorage.removeItem(this.pre + id); }
+  set(id, data) { localStorage.setItem(this.pre + id, JSON.stringify(data)); syncTouch(); },
+  remove(id) {
+    const st = syncGet(); if (st && st.del.indexOf(id) < 0) { st.del.push(id); syncSet(st); }   // tells the linked devices; first, so a crash cannot bring it back
+    localStorage.removeItem(this.pre + id); syncTouch();
+  }
 };
 function startWeb(hot) {
   Store.local = LocalDocs; Store.docs = LocalDocs.load();
@@ -35,12 +38,33 @@ function startWeb(hot) {
   if (!LocalDocs.works()) toast('เบราว์เซอร์นี้ปิดการเก็บข้อมูลอยู่ แผนจะหายเมื่อปิดหน้า ลองออกจากโหมดส่วนตัว', 8000);
   // another tab of this site changed something
   window.addEventListener('storage', e => {
+    if (e.key === ASK_KEY && !e.newValue && S.ask && S.ask.link && S.ask.link.at) { askTaken(S.ask); return; }
     if (e.key && e.key.indexOf(LocalDocs.pre) !== 0) return;
     Store.docs = LocalDocs.load();
     if (S.view === 'plan' && !curP()) { openPick(); return; }
     if (!editingNow() && (S.view === 'pick' || S.view === 'plan') && $('#ovl').hidden) render();
   });
   resumeAsk();
+  // the link in Claude's reply: #plan or #menu
+  const to = /^#(plan|menu)$/.exec(location.hash);
+  if (to) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!S.ask && Store.profile(S.pid)) openSaved(to[1]);
+  }
+  startSync();
+}
+function openSaved(kind) {
+  S.view = 'plan'; S.tab = kind === 'menu' ? 'info' : 'plan'; S.day = todayIdx(); S.wk = 0; S.exIdx = 0;
+  render(); window.scrollTo(0, 0);
+}
+// another tab of this site has collected the answer, so this one shows what was saved
+function askTaken(A) {
+  clearTimeout(linkTimer); S.ask = null; S.draft = null; S.menuBusy = false;
+  setTimeout(() => {
+    Store.docs = LocalDocs.load();
+    const id = lsGet('fit_pid');
+    if (Store.profile(id)) { S.pid = id; openSaved(A.job.again.kind); } else openPick();
+  }, 300);
 }
 
 /* ---------- the connector (connector/worker.js) ---------- */
@@ -77,6 +101,12 @@ function renewLink(A, why) {
   const box = $('#ask_text'); if (box) A.text = box.value;
   render();
 }
+// on a computer Claude opens as a small window beside this page, so the answer appears in view
+const linkBeside = () => matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
+function openLink(L) {
+  const w = 520, h = Math.min(820, screen.availHeight);
+  window.open(linkOpen(L), '_blank', 'noopener' + (linkBeside() ? ',popup,width=' + w + ',height=' + h + ',left=' + ((screen.availLeft || 0) + screen.availWidth - w) + ',top=' + (screen.availTop || 0) : ''));
+}
 async function sendLink(A) {
   const L = A.link; if (L.at) return;
   L.at = Date.now(); linkState(A, 'sending');
@@ -101,7 +131,9 @@ async function checkLink(A) {
     return;
   }
   if (j && j.state === 'done') {
-    let v;
+    let v, mine = null;
+    try { mine = JSON.parse(lsGet(ASK_KEY)); } catch (e) { /* treated as collected */ }
+    if (!mine || !mine.link || mine.link.code !== L.code) { askTaken(A); return; }   // two tabs must not save it twice
     try { v = A.check(JSON.stringify(j.result)); } catch (e) { dropLink(A); renewLink(A, 'bad'); return; }
     lsSet('fit_linked', '1'); A.ok(v); toast('ได้ผลจาก Claude แล้ว'); return;
   }
@@ -131,7 +163,7 @@ function linkHelp(L) {
 }
 function viewLink(A) {
   const L = A.link, known = linkKnown();
-  const send = '<p class="muted">ถ้า Claude ขออนุญาตใช้ตัวเชื่อมต่อ ให้กดอนุญาต แล้วกลับมาหน้านี้ ผลจะขึ้นเอง</p>' +
+  const send = '<p class="muted">ถ้า Claude ขออนุญาตใช้ตัวเชื่อมต่อ ให้กดอนุญาต เสร็จแล้วกดลิงก์ที่ Claude ตอบกลับ หรือกลับมาหน้านี้ ผลจะขึ้นเอง</p>' +
     '<p class="linkst ' + L.state + '" id="link_state" role="status">' + LINK_TEXT[L.state] + '</p>' +
     '<div class="formbar sub"><a class="btn" data-act="asklink" href="' + esc(linkOpen(L)) + '" target="_blank" rel="noopener noreferrer">เปิด Claude</a>' +
     '<button class="btn-ghost" id="link_retry" data-act="askretry"' + (L.state === 'failed' ? '' : ' hidden') + '>ลองส่งอีกครั้ง</button></div>' +
@@ -158,7 +190,7 @@ async function askClaude(prompt, opts, job, check) {
     S.view = 'ask'; render(); window.scrollTo(0, 0);
     if (A.link && A.link.at) pollLink(A, 0);
     // later requests: the press that asked for the plan also sends it and opens Claude
-    else if (A.link && linkKnown() && navigator.userActivation && navigator.userActivation.isActive) { sendLink(A); window.open(linkOpen(A.link), '_blank', 'noopener'); }
+    else if (A.link && linkKnown() && navigator.userActivation && navigator.userActivation.isActive) { sendLink(A); openLink(A.link); }
   });
 }
 let askKept = null;   // the sent request that a reloaded page picks up again
@@ -200,7 +232,7 @@ async function askAct(a) {
   const A = S.ask; if (!A) return;
   if (a === 'addr') { copySmall($('#link_addr'), 'คัดลอกที่อยู่แล้ว'); return; }
   if (a === 'msg') { copySmall($('#link_msg'), 'คัดลอกข้อความแล้ว วางใน Claude ได้เลย'); sendLink(A); return; }
-  if (a === 'link' || a === 'retry') { sendLink(A); return; }
+  if (a === 'link' || a === 'retry') { sendLink(A); if (a === 'link' && linkBeside()) openLink(A.link); return; }
   const box = $('#ask_text'); if (box) A.text = box.value;
   if (a === 'cancel') { A.no({ code: 'cancelled' }); return; }
   if (a === 'copy') {

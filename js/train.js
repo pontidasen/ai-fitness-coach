@@ -217,13 +217,13 @@ function cleanMenu(raw) {
 async function makeMenu() {
   const pid = S.pid, F = curP().form, M = metrics(F), note = ($('#menu_note').value || '').trim().slice(0, 120);
   if (S.menuBusy) return;
-  Store.save('prof_' + pid, Object.assign(clone(curP()), { menuNote: note }));
+  Store.save('prof_' + pid, Object.assign(clone(curP()), { menuNote: note, updatedAt: Date.now() }));
   S.menuBusy = true; S.menuFail = false; render();
   try {
     const got = await askClaude(menuRules(F, M, note) + '\nตอบเป็น JSON อย่างเดียว: ' + MENU_FORM, { cache: false },
       { title: 'ให้ Claude จัดเมนู 1 วัน', done: 'ใช้เมนูจากคำตอบนี้', again: { kind: 'menu', pid: pid } }, t => cleanMenu(parseJSONText(t)));
     const menu = Object.assign(got, { note: note, goalKcal: M.kcal, goalProtein: M.protein }), P = Store.profile(pid);
-    if (P) Store.save('prof_' + pid, Object.assign(clone(P), { menu: menu, menuNote: note }));
+    if (P) Store.save('prof_' + pid, Object.assign(clone(P), { menu: menu, menuNote: note, updatedAt: Date.now() }));
     toast('จัดเมนูแล้ว');
   } catch (e) { if (!e || e.code !== 'cancelled') { S.menuFail = true; toast('AI จัดเมนูไม่ได้ในตอนนี้ ดูรายการอาหารที่ให้โปรตีนไปก่อนได้', 6000); } }
   S.menuBusy = false;

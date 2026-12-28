@@ -38,7 +38,7 @@ function renderTop() {
       '<option value="__pick">หน้าเลือกโปรไฟล์</option><option value="__new">+ เพิ่มโปรไฟล์ใหม่</option></select>';
   }
   if (S.mode === 'ready') h += '<span class="acct"><span class="dot"></span><span class="lg">บัญชี Claude:</span> <b>' + esc(S.name || 'ของคุณ') + '</b></span>';
-  else if (S.mode === 'web') h += '<span class="acct"><span class="dot"></span><span class="lg">ข้อมูล</span>เก็บในเครื่องนี้</span>';
+  else if (S.mode === 'web') h += syncCan() ? syncTop() : '<span class="acct"><span class="dot"></span>เก็บในเครื่องนี้</span>';
   else if (S.mode === 'guest') h += '<span class="acct"><span class="dot off"></span>โหมดทดลอง<span class="lg"> ข้อมูลไม่ถูกบันทึก</span></span>';
   $('#topctl').innerHTML = h;
 }
@@ -125,7 +125,7 @@ function viewPick() {
         (d ? '<span>วันนี้: ' + esc(d.type === 'rest' ? 'พักเต็มวัน' : d.focus || d.title) + '</span>' : '') + '</span>' +
         (p.pid === last && ps.length > 1 ? '<span class="pill s">ใช้ล่าสุด</span>' : '') + '</button>';
     }).join('') +
-    '<button class="who-i new" data-act="newprof"><span class="who-a" aria-hidden="true">+</span><span class="who-t"><b>สร้างโปรไฟล์ใหม่</b><span>ตอบคำถามเพื่อให้ AI ออกแบบแผน</span></span></button></div>' +
+    '<button class="who-i new" data-act="newprof"><span class="who-a" aria-hidden="true">+</span><span class="who-t"><b>สร้างโปรไฟล์ใหม่</b><span>ตอบคำถามเพื่อให้ AI ออกแบบแผน</span></span></button></div>' + syncCard(ps) +
     '<p class="sub"><button class="btn-ghost" data-act="home">ดูแนะนำเว็บและคลังท่า</button></p>';
 }
 
@@ -249,8 +249,8 @@ function viewPlan() {
     '<div class="tile g"><div class="v">' + M.kcal.toLocaleString('th-TH') + '<small> กิโลแคลอรี</small></div><div class="l">พลังงานเป้าหมายต่อวัน</div><div class="d muted">' + (M.weekly ? (M.weekly > 0 ? 'ประมาณ +' : 'ประมาณ ') + M.weekly + ' กก./สัปดาห์' : 'รักษาน้ำหนัก') + '</div></div>' +
     '<div class="tile r"><div class="v">' + M.protein + '<small> ก.</small></div><div class="l">โปรตีนต่อวัน</div><div class="d muted">น้ำดื่มประมาณ ' + (M.water / 1000).toFixed(1) + ' ลิตร</div></div></div>';
   return '<div class="page-h"><div><h1>โปรแกรมของ ' + esc(P.nick) + '</h1><p>เป้าหมาย: ' + esc(GOALS[F.goal].t) + ', ฝึก ' + F.days + ' วันต่อสัปดาห์, วันละประมาณ ' + F.minutes + ' นาที' +
-    (P.round > 1 ? ', รอบที่ ' + P.round : '') + '</p></div><button class="btn-ghost" data-act="edit">แก้ข้อมูล</button></div>' +
-    (J.reviewDue ? '<div class="callout blue" style="margin-bottom:14px"><b>ครบบล็อกที่ ' + (J.block - 1) + ' แล้ว</b> ให้ Claude ทบทวนแผนจากผลที่เกิดขึ้นจริง <button class="btn sm" style="margin-left:8px" data-act="review">ทบทวนแผนตอนนี้</button></div>' : '') +
+    (P.round > 1 ? ', รอบที่ ' + P.round : '') + (J.reviewDue ? '' : ', ทบทวนแผนครั้งถัดไป ' + fmtDate(J.nextReview)) + '</p></div><button class="btn-ghost" data-act="edit">แก้ข้อมูล</button></div>' +
+    (J.reviewDue ? '<div class="callout blue" style="margin-bottom:14px"><b>ถึงเวลาทบทวนแผนแล้ว</b> ครบ 4 สัปดาห์ ให้ Claude ปรับน้ำหนัก เซ็ต และจำนวนครั้งจากผลที่คุณทำจริง <button class="btn sm" style="margin-left:8px" data-act="review">ทบทวนแผนตอนนี้</button></div>' : '') +
     '<div class="tabs" role="tablist">' + tabs.map(t => '<button class="tab" role="tab" aria-selected="' + (S.tab === t[0]) + '" data-act="tab" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
     (S.tab === 'plan' ? tabPlan(P, M, J) : S.tab === 'track' ? tiles + tabTrack(P, M, J) : tabInfo(P, M, J));
 }
@@ -426,7 +426,7 @@ function tabTrack(P, M, J) {
   }).join('') + '</tbody></table></section>' : '';
   /* reviews */
   const hist = (P.planHistory || []).slice().reverse();
-  const rv = '<section class="card"><h3>ทบทวนแผนกับ Claude</h3><p class="hint" style="margin-bottom:8px">ระบบส่งสรุปน้ำหนัก ความสม่ำเสมอ ท่าที่ทำแล้ว และเช็กอินให้ Claude แล้วกำหนดน้ำหนัก เซ็ต และจำนวนครั้งของบล็อกถัดไป แผนเดิมถูกเก็บเป็นประวัติ</p>' +
+  const rv = '<section class="card"><h3>ทบทวนแผนกับ Claude</h3><p class="hint" style="margin-bottom:8px">ระบบส่งสรุปน้ำหนัก ความสม่ำเสมอ ท่าที่ทำแล้ว และเช็กอินให้ Claude แล้วกำหนดน้ำหนัก เซ็ต และจำนวนครั้งของบล็อกถัดไป แผนเดิมถูกเก็บเป็นประวัติ</p><p><b>' + (J.reviewDue ? 'ถึงเวลาทบทวนแล้ว' : 'ครั้งถัดไป ' + fmtDate(J.nextReview)) + '</b></p>' +
     '<button class="btn' + (J.reviewDue ? ' yellow' : '') + '" data-act="review">ทบทวนและปรับแผน</button>' +
     (hist.length ? '<table class="table sub"><thead><tr><th>วันที่</th><th>แผนเดิม</th></tr></thead><tbody>' + hist.map(x => '<tr><td>' + thDate(x.at, true) + '</td><td>' + esc(x.split || 'แผน') + ': ' + esc((x.summary || '').slice(0, 90)) + (x.plan ? '<br><button class="btn-ghost sm" data-act="restore" data-at="' + x.at + '">กลับไปใช้แผนนี้</button>' : '') + '</td></tr>').join('') + '</tbody></table>' : '') + '</section>';
   /* recent sessions */
@@ -504,7 +504,7 @@ function render() {
 /* ============================ generate ============================ */
 async function generate(F, pid, note, opts) {
   opts = opts || {};
-  const old = pid ? Store.profile(pid) : null;
+  let old = pid ? Store.profile(pid) : null;
   const M = metrics(F);
   S.view = 'gen'; S.gen = { msg: 'กำลังส่งข้อมูลให้ Claude วิเคราะห์', pct: 8, fresh: !old }; render(); window.scrollTo(0, 0);
   let plan, src = 'claude', why = '', menu = null;
@@ -541,12 +541,14 @@ async function generate(F, pid, note, opts) {
     }
     plan = fallbackPlan(F);
   }
-  const now = Date.now();
-  const P = old ? clone(old) : { kind: 'profile', pid: pid || uid(), createdAt: now, startWeight: F.weight, round: 1, planHistory: [] };
+  const now = Date.now(), live = old && Store.profile(pid);
+  if (live) old = live;   // another device may have changed it while Claude was working
+  const P = old ? clone(old) : { kind: 'profile', pid: uid(), createdAt: now, startWeight: F.weight, round: 1, planHistory: [] };
+  if (old && !live) P.pid = uid();   // deleted on another device meanwhile: the new plan starts its own profile
   if (old && old.plan) {
     P.planHistory = (P.planHistory || []).concat([keepPlan(old)]); P.planHistory = trimHistory(P.planHistory);
   }
-  if (opts.review && old) P.reviewedBlock = journey(old).block;
+  if (old && (opts.review || !note)) P.reviewedBlock = journey(old).block;
   if (opts.newRound && old) { P.round = (P.round || 1) + 1; P.createdAt = now; P.startWeight = F.weight; P.deadline = null; P.reviewedBlock = 0; }
   P.nick = F.nick; P.form = F; P.plan = plan; P.planAt = now; P.planSource = src; P.updatedAt = now; P.menuNote = avoid;
   if (menu && src === 'claude') P.menu = Object.assign(menu, { note: avoid, goalKcal: M.kcal, goalProtein: M.protein });
@@ -617,6 +619,7 @@ function act(a, b) {
   switch (a) {
     case 'start': openPick(); break;
     case 'askaddr': case 'askmsg': case 'asklink': case 'askretry': case 'askcopy': case 'askpaste': case 'askdone': case 'askcancel': askAct(a.slice(3)); break;
+    case 'sync': case 'syncon': case 'syncenter': case 'syncyes': case 'synccopy': case 'syncoff': case 'syncwipe': syncAct(a.slice(4), b); break;
     case 'home': S.view = 'home'; render(); window.scrollTo(0, 0); break;
     case 'newprof':
       if (readDraft()) confirmBox('เริ่มตอบใหม่ทั้งหมด', 'มีคำตอบที่กรอกค้างไว้ ถ้าเริ่มใหม่ คำตอบนั้นจะหายไป', 'เริ่มใหม่', () => { lsDel(draftKey()); startForm(null); });
@@ -701,7 +704,7 @@ function act(a, b) {
     }
     case 'delprof': {
       const P = curP();
-      confirmBox('ลบโปรไฟล์ ' + P.nick, 'ลบโปรไฟล์นี้พร้อมประวัติน้ำหนักและการฝึกทั้งหมด ไม่สามารถกู้คืนได้', 'ลบโปรไฟล์', async () => {
+      confirmBox('ลบโปรไฟล์ ' + P.nick, 'ลบโปรไฟล์นี้พร้อมประวัติน้ำหนักและการฝึกทั้งหมด' + (S.mode === 'web' && syncGet() ? 'จากทุกเครื่องที่ซิงก์อยู่' : '') + ' ไม่สามารถกู้คืนได้', 'ลบโปรไฟล์', async () => {
         await Store.removeProfile(P.pid);
         S.pid = null; openPick();
       }, true);
@@ -713,7 +716,7 @@ function act(a, b) {
 /* ============================ events ============================ */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (b) { if (b.dataset.act !== 'asklink') e.preventDefault(); act(b.dataset.act, b); return; }
+  if (b) { if (b.dataset.act !== 'asklink' || linkBeside()) e.preventDefault(); act(b.dataset.act, b); return; }
   if (e.target.id === 'ovl') closeModal();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
