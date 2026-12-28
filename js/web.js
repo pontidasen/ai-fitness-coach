@@ -111,7 +111,7 @@ async function sendLink(A) {
   const L = A.link; if (L.at) return;
   L.at = Date.now(); linkState(A, 'sending');
   let ok = false;
-  try { ok = (await linkFetch(L, 'PUT', JSON.stringify({ kind: A.job.again.kind, prompt: A.ask }))).ok; } catch (e) { /* no network */ }
+  try { ok = (await linkFetch(L, 'PUT', JSON.stringify({ kind: A.job.again.kind, lang: LANG, prompt: A.ask }))).ok; } catch (e) { /* no network */ }
   if (S.ask !== A || A.link !== L) return;
   if (!ok) L.at = 0;
   linkState(A, ok ? 'waiting' : 'failed'); if (ok) pollLink(A, 3000);
